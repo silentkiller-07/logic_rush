@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React from 'react';
+import React from "react";
 
 interface CodeEditorProps {
   code: string;
@@ -8,7 +8,11 @@ interface CodeEditorProps {
   disabled?: boolean;
 }
 
-export default function CodeEditor({ code, onChange, disabled }: CodeEditorProps) {
+export default function CodeEditor({
+  code,
+  onChange,
+  disabled,
+}: CodeEditorProps) {
   return (
     <div className="flex flex-col h-full bg-slate-900/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-2xl overflow-hidden">
       <div className="bg-slate-800/80 px-4 py-3 border-b border-slate-700/50 flex items-center gap-2">
@@ -19,8 +23,8 @@ export default function CodeEditor({ code, onChange, disabled }: CodeEditorProps
         </div>
         <span className="text-slate-400 text-xs font-mono ml-2">script.js</span>
       </div>
-      
-      <div className="relative flex-grow p-4">
+
+      <div className="relative grow p-4">
         <textarea
           value={code}
           onChange={(e) => onChange(e.target.value)}

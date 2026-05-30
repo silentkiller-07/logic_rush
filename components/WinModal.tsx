@@ -1,6 +1,6 @@
-'use client';
+"use client";
 
-import React from 'react';
+import React from "react";
 
 interface WinModalProps {
   isOpen: boolean;
@@ -16,7 +16,7 @@ export default function WinModal({ isOpen, onPlayAgain }: WinModalProps) {
         <div className="text-6xl mb-4">🎉</div>
         <h2 className="text-3xl font-bold text-white mb-2">Level Complete</h2>
         <p className="text-slate-400 mb-8">You reached the destination.</p>
-        
+
         <button
           onClick={onPlayAgain}
           className="w-full bg-emerald-500 hover:bg-emerald-400 text-white font-bold py-4 px-6 rounded-xl shadow-lg shadow-emerald-500/25 transition-all active:scale-95"

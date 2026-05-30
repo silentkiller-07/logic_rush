@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import React, { useEffect, useRef } from 'react';
-import { Position } from '@/lib/types';
-import { INITIAL_MAP, TILE_SIZE, GRID_SIZE } from '@/lib/map';
+import React, { useEffect, useRef } from "react";
+import { Position } from "@/lib/types";
+import { INITIAL_MAP, TILE_SIZE, GRID_SIZE } from "@/lib/map";
 
 interface GameCanvasProps {
   position: Position;
@@ -15,7 +15,7 @@ export default function GameCanvas({ position }: GameCanvasProps) {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -26,38 +26,46 @@ export default function GameCanvas({ position }: GameCanvasProps) {
         const px = x * TILE_SIZE;
         const py = y * TILE_SIZE;
 
-        ctx.fillStyle = '#0f172a'; // slate-950
+        ctx.fillStyle = "#0f172a"; // slate-950
         ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        
-        ctx.strokeStyle = '#1e293b'; // slate-800
+
+        ctx.strokeStyle = "#1e293b"; // slate-800
         ctx.lineWidth = 1;
         ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
 
-        if (tile === 1) { // Wall
+        if (tile === 1) {
+          // Wall
           // Gradient wall
-          const gradient = ctx.createLinearGradient(px, py, px + TILE_SIZE, py + TILE_SIZE);
-          gradient.addColorStop(0, '#475569');
-          gradient.addColorStop(1, '#334155');
+          const gradient = ctx.createLinearGradient(
+            px,
+            py,
+            px + TILE_SIZE,
+            py + TILE_SIZE,
+          );
+          gradient.addColorStop(0, "#475569");
+          gradient.addColorStop(1, "#334155");
           ctx.fillStyle = gradient;
           ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-          
+
           // Wall details (inner shadow look)
-          ctx.strokeStyle = '#1e293b';
+          ctx.strokeStyle = "#1e293b";
           ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
-        } else if (tile === 2) { // Start
-          ctx.fillStyle = 'rgba(59, 130, 246, 0.2)'; // blue-500 semi-transparent
+        } else if (tile === 2) {
+          // Start
+          ctx.fillStyle = "rgba(59, 130, 246, 0.2)"; // blue-500 semi-transparent
           ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        } else if (tile === 3) { // Goal
-          ctx.fillStyle = '#22c55e'; // green-500
-          
+        } else if (tile === 3) {
+          // Goal
+          ctx.fillStyle = "#22c55e"; // green-500
+
           // Pulsing glow effect
           ctx.shadowBlur = 15;
-          ctx.shadowColor = '#22c55e';
-          
+          ctx.shadowColor = "#22c55e";
+
           ctx.beginPath();
           ctx.roundRect(px + 8, py + 8, TILE_SIZE - 16, TILE_SIZE - 16, 4);
           ctx.fill();
-          
+
           // Reset shadow
           ctx.shadowBlur = 0;
         }
@@ -67,25 +75,24 @@ export default function GameCanvas({ position }: GameCanvasProps) {
     // Draw Character (yellow square)
     const px = position.x * TILE_SIZE;
     const py = position.y * TILE_SIZE;
-    
+
     // Character glow
     ctx.shadowBlur = 20;
-    ctx.shadowColor = '#eab308';
-    
+    ctx.shadowColor = "#eab308";
+
     // Character body
-    ctx.fillStyle = '#eab308'; // yellow-500
+    ctx.fillStyle = "#eab308"; // yellow-500
     ctx.beginPath();
     ctx.roundRect(px + 10, py + 10, TILE_SIZE - 20, TILE_SIZE - 20, 6);
     ctx.fill();
 
     // Reset shadow
     ctx.shadowBlur = 0;
-    
+
     // Character face details (eyes)
-    ctx.fillStyle = '#713f12'; // dark brown/yellow
+    ctx.fillStyle = "#713f12"; // dark brown/yellow
     ctx.fillRect(px + 16, py + 18, 4, 4);
     ctx.fillRect(px + 30, py + 18, 4, 4);
-
   }, [position]);
 
   return (
