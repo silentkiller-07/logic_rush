@@ -8,6 +8,7 @@ import WinModal from "@/components/WinModal";
 import { Position } from "@/lib/types";
 import { INITIAL_MAP, GRID_SIZE } from "@/lib/map";
 import executeCode from "@/lib/codeExecutor";
+import { useToast } from "@/components/Toast";
 
 const findStart = (): Position => {
   for (let y = 0; y < GRID_SIZE; y++) {
@@ -26,6 +27,7 @@ export default function PlayPage() {
   const [code, setCode] = useState<string>("");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isWin, setIsWin] = useState<boolean>(false);
+  const { showToast } = useToast();
 
   const isRunningRef = useRef(isRunning);
   useEffect(() => {
@@ -43,9 +45,9 @@ export default function PlayPage() {
 
     let currentPos = { ...START_POS };
 
-    const commands = executeCode(code, START_POS);
+    const { actions, error } = executeCode(code, START_POS);
 
-    for (const cmd of commands) {
+    for (const cmd of actions) {
       if (!isRunningRef.current) break;
 
       const newPos = { ...currentPos };
@@ -79,8 +81,13 @@ export default function PlayPage() {
       await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY));
     }
 
+    if (isRunningRef.current && error) {
+      showToast(error);
+    }
+
     setIsRunning(false);
   };
+
 
   const handleReset = () => {
     setIsRunning(false);
