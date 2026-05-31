@@ -9,6 +9,9 @@ import { Position } from "@/lib/types";
 import { INITIAL_MAP, GRID_SIZE } from "@/lib/map";
 import executeCode from "@/lib/codeExecutor";
 import { useToast } from "@/components/Toast";
+import { useAuth } from "@/components/AuthContext";
+import Navbar from "@/components/Navbar";
+import { useRouter } from "next/navigation";
 
 const findStart = (): Position => {
   for (let y = 0; y < GRID_SIZE; y++) {
@@ -23,6 +26,8 @@ const START_POS = findStart();
 const MOVEMENT_DELAY = 400;
 
 export default function PlayPage() {
+  const { user, loading } = useAuth();
+  const router = useRouter();
   const [position, setPosition] = useState<Position>(START_POS);
   const [code, setCode] = useState<string>("");
   const [isRunning, setIsRunning] = useState<boolean>(false);
@@ -33,6 +38,13 @@ export default function PlayPage() {
   useEffect(() => {
     isRunningRef.current = isRunning;
   }, [isRunning]);
+
+  // Auth Protection Redirect
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace("/?auth=login");
+    }
+  }, [user, loading, router]);
 
   const handleRun = async () => {
     if (isRunning) return;
@@ -88,25 +100,28 @@ export default function PlayPage() {
     setIsRunning(false);
   };
 
-
   const handleReset = () => {
     setIsRunning(false);
     setPosition(START_POS);
     setIsWin(false);
   };
 
+  // Prevent flash of page content before auth check redirects
+  if (loading || !user) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-sans">
+        <svg className="animate-spin h-8 w-8 text-emerald-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+        </svg>
+        <span className="text-sm font-semibold tracking-wider uppercase text-emerald-400/80 animate-pulse">Authenticating Identity...</span>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col font-sans selection:bg-emerald-500/30">
-      <header className="py-6 px-8 border-b border-slate-800/60 bg-slate-900/50 backdrop-blur-md sticky top-0 z-10">
-        <div className="max-w-7xl mx-auto">
-          <h1 className="text-3xl font-extrabold text-transparent bg-clip-text bg-linear-to-r from-emerald-400 to-cyan-400 tracking-tight">
-            Code Quest
-          </h1>
-          <p className="text-slate-400 text-sm mt-1 font-medium">
-            Learn Programming Through Play
-          </p>
-        </div>
-      </header>
+      <Navbar />
 
       <main className="grow p-4 sm:p-8 flex flex-col lg:flex-row gap-8 max-w-7xl mx-auto w-full items-start">
         <div className="w-full lg:w-auto shrink-0 flex items-center justify-center">
