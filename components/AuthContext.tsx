@@ -1,13 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useEffect } from "react";
 import { useToast } from "@/components/Toast";
-
-export interface User {
-  userId: string;
-  name: string;
-  avatar: string;
-}
+import { useGameStore, User } from "@/store/useGameStore";
 
 interface AuthContextType {
   user: User | null;
@@ -22,128 +17,39 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState<boolean>(true);
   const { showToast } = useToast();
+  
+  // Read state and bind actions directly from Zustand Store
+  const user = useGameStore((state) => state.user);
+  const loading = useGameStore((state) => state.loading);
+  const fetchMe = useGameStore((state) => state.fetchMe);
+  const storeLogin = useGameStore((state) => state.login);
+  const storeRegister = useGameStore((state) => state.register);
+  const storeLogout = useGameStore((state) => state.logout);
+  const storeUpdateAvatar = useGameStore((state) => state.updateAvatar);
 
   const refreshUser = async () => {
-    try {
-      const res = await fetch("/api/auth/me");
-      if (res.ok) {
-        const data = await res.json();
-        setUser(data.user);
-      } else {
-        setUser(null);
-      }
-    } catch (err) {
-      console.error("Error fetching user session:", err);
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
+    await fetchMe();
   };
 
   useEffect(() => {
-    refreshUser();
-  }, []);
+    fetchMe();
+  }, [fetchMe]);
 
   const login = async (name: string, password: string): Promise<boolean> => {
-    try {
-      setLoading(true);
-      const res = await fetch("/api/api/auth/login" /* fallback check or standard API URL */, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, password }),
-      });
-
-      // Wait, let's call the right route '/api/auth/login'
-      const actualRes = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, password }),
-      });
-
-      const data = await actualRes.json();
-
-      if (!actualRes.ok) {
-        showToast(data.error || "Login failed");
-        return false;
-      }
-
-      setUser(data.user);
-      showToast("Welcome back, " + data.user.name + "!", "success");
-      return true;
-    } catch (err: any) {
-      showToast("Network error. Please try again.");
-      return false;
-    } finally {
-      setLoading(false);
-    }
+    return storeLogin(name, password, showToast);
   };
 
   const register = async (name: string, password: string, avatar: string): Promise<boolean> => {
-    try {
-      setLoading(true);
-      const res = await fetch("/api/auth/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, password, avatar }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        showToast(data.error || "Registration failed");
-        return false;
-      }
-
-      setUser(data.user);
-      showToast("Account created! Welcome to Code Quest, " + data.user.name + "!", "success");
-      return true;
-    } catch (err: any) {
-      showToast("Network error. Please try again.");
-      return false;
-    } finally {
-      setLoading(false);
-    }
+    return storeRegister(name, password, avatar, showToast);
   };
 
   const logout = async () => {
-    try {
-      setLoading(true);
-      await fetch("/api/auth/logout", { method: "POST" });
-      setUser(null);
-      showToast("Logged out successfully.", "info");
-    } catch (err) {
-      console.error("Logout error:", err);
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
+    await storeLogout(showToast);
   };
 
   const updateAvatar = async (avatarId: string): Promise<boolean> => {
-    try {
-      const res = await fetch("/api/auth/update-avatar", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ avatar: avatarId }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        showToast(data.error || "Failed to update avatar");
-        return false;
-      }
-
-      setUser(data.user);
-      showToast("Profile avatar updated successfully!", "success");
-      return true;
-    } catch (err) {
-      showToast("Network error. Please try again.");
-      return false;
-    }
+    return storeUpdateAvatar(avatarId, showToast);
   };
 
   return (

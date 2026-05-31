@@ -13,6 +13,7 @@ import Navbar from "@/components/Navbar";
 import LevelSelector from "@/components/LevelSelector";
 import { ALL_LEVELS, getLevelById } from "@/config/levels";
 import { useRouter } from "next/navigation";
+import { useGameStore } from "@/store/useGameStore";
 
 const MOVEMENT_DELAY = 400;
 
@@ -21,19 +22,11 @@ export default function PlayPage() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  // Progress States
-  const [progress, setProgress] = useState<{
-    currentLevel: number;
-    unlockedLevels: number[];
-    completedLevels: number[];
-    categoryProgress: { easy: number; medium: number; advanced: number };
-  }>({
-    currentLevel: 1,
-    unlockedLevels: [1],
-    completedLevels: [],
-    categoryProgress: { easy: 0, medium: 0, advanced: 0 },
-  });
-  const [progressLoading, setProgressLoading] = useState<boolean>(true);
+  // Progress States connected to Zustand Store
+  const progress = useGameStore((state) => state.progress);
+  const progressLoading = useGameStore((state) => state.progressLoading);
+  const fetchProgress = useGameStore((state) => state.fetchProgress);
+  const completeLevel = useGameStore((state) => state.completeLevel);
 
   // Active Game State
   const [selectedLevelId, setSelectedLevelId] = useState<number | null>(null);
@@ -55,28 +48,11 @@ export default function PlayPage() {
     }
   }, [user, loading, router]);
 
-  // Fetch Progress on startup
-  const fetchProgress = async () => {
-    try {
-      const res = await fetch("/api/progress");
-      if (res.ok) {
-        const data = await res.json();
-        if (data.progress) {
-          setProgress(data.progress);
-        }
-      }
-    } catch (err) {
-      console.error("Error loading progress:", err);
-    } finally {
-      setProgressLoading(false);
-    }
-  };
-
   useEffect(() => {
     if (user) {
       fetchProgress();
     }
-  }, [user]);
+  }, [user, fetchProgress]);
 
   // Resolve active level details
   const activeLevel = selectedLevelId ? getLevelById(selectedLevelId) : null;
@@ -119,8 +95,8 @@ export default function PlayPage() {
     const startPos = findLevelStart(activeLevel.grid);
     setPosition(startPos);
 
-    // Reset grid locally for execution simulation animation
-    const currentGrid = activeLevel.grid.map((row) => [...row]);
+    // Reset grid locally for execution simulation animation - Declared as let to allow reassignment
+    let currentGrid = activeLevel.grid.map((row) => [...row]);
     setLiveGrid(currentGrid);
     await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY / 2));
 
@@ -167,14 +143,34 @@ export default function PlayPage() {
         // Push Rock
         const rockNextX = newPos.x + dx;
         const rockNextY = newPos.y + dy;
-        currentGrid[rockNextY][rockNextX] = 4;
-        currentGrid[newPos.y][newPos.x] = 0;
+        
+        // Pure functional update mapping over rows to satisfy strict React immutability compiler rules
+        currentGrid = currentGrid.map((row, y) => {
+          if (y === rockNextY || y === newPos.y) {
+            return row.map((tileVal, x) => {
+              if (y === rockNextY && x === rockNextX) return 4;
+              if (y === newPos.y && x === newPos.x) return 0;
+              return tileVal;
+            });
+          }
+          return row;
+        });
       } else if (tile === 7) {
         // Collect Key
-        currentGrid[newPos.y][newPos.x] = 0;
+        currentGrid = currentGrid.map((row, y) => {
+          if (y === newPos.y) {
+            return row.map((tileVal, x) => (x === newPos.x ? 0 : tileVal));
+          }
+          return row;
+        });
       } else if (tile === 8) {
         // Unlock Door
-        currentGrid[newPos.y][newPos.x] = 0;
+        currentGrid = currentGrid.map((row, y) => {
+          if (y === newPos.y) {
+            return row.map((tileVal, x) => (x === newPos.x ? 0 : tileVal));
+          }
+          return row;
+        });
       }
 
       currentPos = newPos;
@@ -206,22 +202,7 @@ export default function PlayPage() {
   };
 
   const handleLevelComplete = async (levelId: number) => {
-    try {
-      const res = await fetch("/api/progress", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ completedLevelId: levelId }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        if (data.progress) {
-          setProgress(data.progress);
-        }
-      }
-    } catch (err) {
-      console.error("Error updating player progress:", err);
-    }
+    await completeLevel(levelId);
   };
 
   const handleNextLevel = () => {
