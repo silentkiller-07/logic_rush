@@ -7,7 +7,7 @@ import Controls from "@/components/Controls";
 import WinModal from "@/components/WinModal";
 import { Position } from "@/lib/types";
 import { INITIAL_MAP, GRID_SIZE } from "@/lib/map";
-import { parseCommands } from "@/lib/commandParser";
+import executeCode from "@/lib/codeExecutor";
 
 const findStart = (): Position => {
   for (let y = 0; y < GRID_SIZE; y++) {
@@ -41,8 +41,9 @@ export default function PlayPage() {
     setPosition(START_POS);
     await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY / 2));
 
-    const commands = parseCommands(code);
     let currentPos = { ...START_POS };
+
+    const commands = executeCode(code, START_POS);
 
     for (const cmd of commands) {
       if (!isRunningRef.current) break;
