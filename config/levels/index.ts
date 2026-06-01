@@ -24,7 +24,7 @@ export const ALL_LEVELS: Level[] = [
   
   { ...level006, rules: { pushableRocks: true, collectibleKeys: false, lockedDoors: false, enemies: false, traps: false } },
   { ...level007, rules: { pushableRocks: true, collectibleKeys: false, lockedDoors: false, enemies: false, traps: false } },
-  { ...level008, rules: { pushableRocks: true, collectibleKeys: true, lockedDoors: false, enemies: false, traps: false } },
+  { ...level008, rules: { pushableRocks: true, collectibleKeys: true, lockedDoors: true, enemies: false, traps: false } },
   { ...level009, rules: { pushableRocks: true, collectibleKeys: true, lockedDoors: true, enemies: false, traps: false } },
   { ...level010, rules: { pushableRocks: true, collectibleKeys: true, lockedDoors: true, enemies: false, traps: false } },
   

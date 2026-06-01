@@ -35,6 +35,7 @@ export default function PlayPage() {
   const [code, setCode] = useState<string>("");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isWin, setIsWin] = useState<boolean>(false);
+  const [keysCollected, setKeysCollected] = useState<number>(0);
 
   const isRunningRef = useRef(isRunning);
   useEffect(() => {
@@ -85,12 +86,14 @@ export default function PlayPage() {
     setCode("");
     setIsWin(false);
     setIsRunning(false);
+    setKeysCollected(0);
   };
 
   const handleRun = async () => {
     if (isRunning || !activeLevel) return;
     setIsRunning(true);
     setIsWin(false);
+    setKeysCollected(0);
 
     const startPos = findLevelStart(activeLevel.grid);
     setPosition(startPos);
@@ -119,66 +122,86 @@ export default function PlayPage() {
     for (const cmd of actions) {
       if (!isRunningRef.current) break;
 
-      const newPos = { ...currentPos };
-      let dx = 0,
-        dy = 0;
-      if (cmd === "moveRight") {
-        newPos.x += 1;
-        dx = 1;
-      } else if (cmd === "moveLeft") {
-        newPos.x -= 1;
-        dx = -1;
-      } else if (cmd === "moveUp") {
-        newPos.y -= 1;
-        dy = -1;
-      } else if (cmd === "moveDown") {
-        newPos.y += 1;
-        dy = 1;
+      if (cmd === "collectKey") {
+        setKeysCollected((prev) => prev + 1);
+        // Clear any adjacent key (7) or player's current tile key
+        currentGrid = currentGrid.map((row, y) => {
+          return row.map((tileVal, x) => {
+            const isSelfOrAdjacent = Math.abs(x - currentPos.x) + Math.abs(y - currentPos.y) <= 1;
+            return (isSelfOrAdjacent && tileVal === 7) ? 0 : tileVal;
+          });
+        });
+      } else if (cmd === "unlockDoor" || cmd === "openDoor") {
+        setKeysCollected((prev) => Math.max(0, prev - 1));
+        // Clear adjacent locked doors (8)
+        currentGrid = currentGrid.map((row, y) => {
+          return row.map((tileVal, x) => {
+            const isAdjacent = Math.abs(x - currentPos.x) + Math.abs(y - currentPos.y) === 1;
+            return (isAdjacent && tileVal === 8) ? 0 : tileVal;
+          });
+        });
+      } else if (cmd === "fightSentinel" || cmd === "attack") {
+        // Clear adjacent sentinel enemies (9)
+        currentGrid = currentGrid.map((row, y) => {
+          return row.map((tileVal, x) => {
+            const isAdjacent = Math.abs(x - currentPos.x) + Math.abs(y - currentPos.y) === 1;
+            return (isAdjacent && tileVal === 9) ? 0 : tileVal;
+          });
+        });
+      } else if (cmd === "pushRock") {
+        // Find which adjacent tile has a rock (4) and push it one step further in that direction!
+        const dirs = [
+          { dx: 1, dy: 0 },
+          { dx: -1, dy: 0 },
+          { dx: 0, dy: 1 },
+          { dx: 0, dy: -1 },
+        ];
+        for (const d of dirs) {
+          const rx = currentPos.x + d.dx;
+          const ry = currentPos.y + d.dy;
+          if (currentGrid[ry]?.[rx] === 4) {
+            const bx = rx + d.dx;
+            const by = ry + d.dy;
+            const behindTile = currentGrid[by]?.[bx];
+            if (behindTile === 0 || behindTile === 2 || behindTile === 5 || behindTile === 3) {
+              // Perform pure functional map update for rock push
+              currentGrid = currentGrid.map((row, y) => {
+                return row.map((tileVal, x) => {
+                  if (y === by && x === bx) return 4;
+                  if (y === ry && x === rx) return 0;
+                  return tileVal;
+                });
+              });
+              break;
+            }
+          }
+        }
+      } else if (cmd === "moveRight" || cmd === "moveLeft" || cmd === "moveUp" || cmd === "moveDown") {
+        const newPos = { ...currentPos };
+        let dx = 0,
+          dy = 0;
+        if (cmd === "moveRight") {
+          newPos.x += 1;
+          dx = 1;
+        } else if (cmd === "moveLeft") {
+          newPos.x -= 1;
+          dx = -1;
+        } else if (cmd === "moveUp") {
+          newPos.y -= 1;
+          dy = -1;
+        } else if (cmd === "moveDown") {
+          newPos.y += 1;
+          dy = 1;
+        }
+
+        currentPos = newPos;
+        setPosition(currentPos);
       }
 
-      // Interact with active tiles in live grid
-      const tile = currentGrid[newPos.y]?.[newPos.x];
-
-      if (tile === 4) {
-        // Push Rock
-        const rockNextX = newPos.x + dx;
-        const rockNextY = newPos.y + dy;
-        
-        // Pure functional update mapping over rows to satisfy strict React immutability compiler rules
-        currentGrid = currentGrid.map((row, y) => {
-          if (y === rockNextY || y === newPos.y) {
-            return row.map((tileVal, x) => {
-              if (y === rockNextY && x === rockNextX) return 4;
-              if (y === newPos.y && x === newPos.x) return 0;
-              return tileVal;
-            });
-          }
-          return row;
-        });
-      } else if (tile === 7) {
-        // Collect Key
-        currentGrid = currentGrid.map((row, y) => {
-          if (y === newPos.y) {
-            return row.map((tileVal, x) => (x === newPos.x ? 0 : tileVal));
-          }
-          return row;
-        });
-      } else if (tile === 8) {
-        // Unlock Door
-        currentGrid = currentGrid.map((row, y) => {
-          if (y === newPos.y) {
-            return row.map((tileVal, x) => (x === newPos.x ? 0 : tileVal));
-          }
-          return row;
-        });
-      }
-
-      currentPos = newPos;
-      setPosition(currentPos);
       setLiveGrid(currentGrid.map((row) => [...row]));
 
       // Check win tile (3)
-      if (tile === 3) {
+      if (currentGrid[currentPos.y]?.[currentPos.x] === 3) {
         await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY));
         setIsWin(true);
         setIsRunning(false);
@@ -199,6 +222,7 @@ export default function PlayPage() {
     setPosition(start);
     setLiveGrid(activeLevel.grid.map((row) => [...row]));
     setIsWin(false);
+    setKeysCollected(0);
   };
 
   const handleLevelComplete = async (levelId: number) => {
@@ -339,6 +363,22 @@ export default function PlayPage() {
                   Quest {String(activeLevel.id).padStart(3, "0")}
                 </span>
               </div>
+              {activeLevel.rules.collectibleKeys && (
+                <>
+                  <div className="h-6 w-px bg-slate-800 hidden sm:block" />
+                  <div className="flex items-center gap-1.5 px-3 py-1 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs font-bold text-amber-400 shadow-sm animate-pulse">
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      className="w-4 h-4 text-amber-400 shrink-0"
+                    >
+                      <path fillRule="evenodd" d="M15.75 1.5a6.75 6.75 0 00-6.651 7.906L2.342 16.162a.75.75 0 00-.22.53v3.808c0 .414.336.75.75.75h3.75a.75.75 0 00.75-.75v-1.5h1.5a.75.75 0 00.75-.75v-1.5h1.5a.75.75 0 00.53-.22l2.358-2.358A6.75 6.75 0 1015.75 1.5zm0 3a1.5 1.5 0 100 3 1.5 1.5 0 000-3z" clipRule="evenodd" />
+                    </svg>
+                    <span>Keys: {keysCollected}</span>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Rules active badge bar */}
