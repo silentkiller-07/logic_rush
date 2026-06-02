@@ -47,10 +47,79 @@ export default function CodeEditor({
   const [suggestions, setSuggestions] = useState<typeof ALL_COMMANDS>([]);
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [showSuggestions, setShowSuggestions] = useState<boolean>(false);
+  const [currentTypedWord, setCurrentTypedWord] = useState<string>("");
   const [caretCoords, setCaretCoords] = useState<{ top: number; left: number }>({ top: 0, left: 0 });
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const suggestionsRef = useRef<HTMLDivElement>(null);
+
+  // Exact Caret Coordinate Calculator using a Mirror Div
+  const getCaretCoordinates = (textarea: HTMLTextAreaElement, caretPos: number) => {
+    const text = textarea.value;
+    const properties = [
+      'direction',
+      'boxSizing',
+      'width',
+      'height',
+      'overflowX',
+      'overflowY',
+      'borderTopWidth',
+      'borderRightWidth',
+      'borderBottomWidth',
+      'borderLeftWidth',
+      'borderStyle',
+      'paddingTop',
+      'paddingRight',
+      'paddingBottom',
+      'paddingLeft',
+      'fontStyle',
+      'fontVariant',
+      'fontWeight',
+      'fontStretch',
+      'fontSize',
+      'fontSizeAdjust',
+      'lineHeight',
+      'fontFamily',
+      'textAlign',
+      'textTransform',
+      'textIndent',
+      'textDecoration',
+      'letterSpacing',
+      'wordSpacing',
+      'tabSize',
+      'MozTabSize'
+    ];
+
+    const div = document.createElement('div');
+    div.id = 'input-textarea-caret-position-mirror-div';
+    document.body.appendChild(div);
+
+    const style = div.style;
+    const computed = window.getComputedStyle(textarea);
+
+    style.position = 'absolute';
+    style.visibility = 'hidden';
+    style.whiteSpace = 'pre-wrap';
+    style.wordWrap = 'break-word';
+
+    properties.forEach(prop => {
+      style[prop as any] = computed[prop as any];
+    });
+
+    div.textContent = text.substring(0, caretPos);
+
+    const span = document.createElement('span');
+    span.textContent = text.substring(caretPos) || '.';
+    div.appendChild(span);
+
+    // Calculate coordinates factoring scroll offsets
+    const top = span.offsetTop + parseInt(computed.borderTopWidth) - textarea.scrollTop;
+    const left = span.offsetLeft + parseInt(computed.borderLeftWidth) - textarea.scrollLeft;
+
+    document.body.removeChild(div);
+
+    return { top, left };
+  };
 
   const updateSuggestions = () => {
     const textarea = textareaRef.current;
@@ -59,9 +128,9 @@ export default function CodeEditor({
     const caret = textarea.selectionStart;
     const textUpToCaret = code.slice(0, caret);
 
-    // Extract the word being typed before caret (must be a prefix of alphabetical characters)
     const currentWordMatch = textUpToCaret.match(/[a-zA-Z_]+$/);
     const currentWord = currentWordMatch ? currentWordMatch[0] : "";
+    setCurrentTypedWord(currentWord);
 
     if (currentWord.length > 0) {
       const filtered = ALL_COMMANDS.filter((cmd) =>
@@ -71,25 +140,11 @@ export default function CodeEditor({
       if (filtered.length > 0) {
         setSuggestions(filtered);
         setShowSuggestions(true);
-        setActiveIndex(0);
+        setActiveIndex((prev) => (prev < filtered.length ? prev : 0));
 
-        // Calculate cursor grid index in textarea
-        const lines = textUpToCaret.split("\n");
-        const row = lines.length - 1;
-        const col = lines[lines.length - 1].length;
-
-        // Monospace caret estimation: character width ~8.4px, line height ~22px
-        const scrollTop = textarea.scrollTop;
-        const scrollLeft = textarea.scrollLeft;
-
-        // Position suggestions box slightly below caret (24px line offset)
-        const estimatedTop = row * 22 + 24 - scrollTop;
-        const estimatedLeft = (col - currentWord.length) * 8.4 + 16 - scrollLeft;
-
-        setCaretCoords({
-          top: Math.max(16, Math.min(estimatedTop, textarea.clientHeight - 180)),
-          left: Math.max(16, Math.min(estimatedLeft, textarea.clientWidth - 260)),
-        });
+        // Get exact pixel location of cursor
+        const { top, left } = getCaretCoordinates(textarea, caret);
+        setCaretCoords({ top, left });
       } else {
         setShowSuggestions(false);
       }
@@ -171,7 +226,7 @@ export default function CodeEditor({
           </div>
           <span className="text-slate-400 text-xs font-mono ml-2">script.js</span>
         </div>
-        <span className="text-[10px] text-slate-500 font-mono">Press Esc to dismiss autocomplete</span>
+        <span className="text-[10px] text-slate-500 font-mono">Press Tab / Enter to autocomplete</span>
       </div>
 
       <div className="relative grow p-4">
@@ -188,18 +243,31 @@ export default function CodeEditor({
           onScroll={handleSelectionOrEvent}
           disabled={disabled}
           placeholder="function solveQuest() {&#10;  moveRight();&#10;}"
-          className="w-full h-full bg-transparent text-emerald-400 font-mono text-sm sm:text-base outline-none resize-none placeholder-slate-650 disabled:opacity-50 transition-opacity leading-relaxed"
+          className="w-full h-full bg-transparent text-emerald-400 font-mono text-sm sm:text-base outline-none resize-none placeholder-slate-650 disabled:opacity-50 transition-opacity leading-relaxed relative z-20"
           spellCheck={false}
         />
 
-        {/* Suggestion list popover */}
+        {/* Suggestive Inline Ghost Suffix (like GitHub Copilot) */}
+        {showSuggestions && suggestions.length > 0 && currentTypedWord && (
+          <span
+            className="absolute text-slate-550 font-mono text-sm sm:text-base pointer-events-none select-none z-10 animate-pulse"
+            style={{
+              top: caretCoords.top + 16, // Factor padding offset
+              left: caretCoords.left + 16,
+            }}
+          >
+            {suggestions[activeIndex].name.slice(currentTypedWord.length)}
+          </span>
+        )}
+
+        {/* Suggestion list popover (VS Code Dropdown Style) */}
         {showSuggestions && suggestions.length > 0 && (
           <div
             ref={suggestionsRef}
-            className="absolute bg-slate-950/95 border border-slate-800 rounded-xl shadow-2xl p-1.5 z-50 min-w-[240px] max-w-[320px] backdrop-blur-md max-h-[160px] overflow-y-auto select-none"
+            className="absolute bg-slate-950 border border-slate-800 rounded-xl shadow-2xl p-1 z-30 min-w-[240px] max-w-[320px] backdrop-blur-md max-h-[160px] overflow-y-auto select-none"
             style={{
-              top: caretCoords.top,
-              left: caretCoords.left,
+              top: caretCoords.top + 38, // Positioned exactly below the active line
+              left: caretCoords.left + 16,
             }}
           >
             {suggestions.map((s, idx) => (
@@ -208,7 +276,7 @@ export default function CodeEditor({
                 onClick={() => handleSelectSuggestion(s.name)}
                 className={`flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-mono cursor-pointer transition-colors ${
                   idx === activeIndex
-                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-500/25"
+                    ? "bg-emerald-500/20 text-emerald-350 border border-emerald-500/20"
                     : "text-slate-400 hover:bg-slate-900/60 hover:text-slate-200"
                 }`}
               >
