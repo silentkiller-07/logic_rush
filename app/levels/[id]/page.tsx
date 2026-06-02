@@ -1,0 +1,829 @@
+"use client";
+
+import React, { useState, useEffect, useRef, use } from "react";
+import GameCanvas from "@/components/GameCanvas";
+import CodeEditor from "@/components/CodeEditor";
+import Controls from "@/components/Controls";
+import WinModal from "@/components/WinModal";
+import { Position, Objective } from "@/lib/types";
+import executeCode from "@/lib/codeExecutor";
+import { useToast } from "@/components/Toast";
+import { useAuth } from "@/components/AuthContext";
+import { ALL_LEVELS, getLevelById, Level } from "@/config/levels";
+import { useRouter } from "next/navigation";
+import { useGameStore } from "@/store/useGameStore";
+
+const MOVEMENT_DELAY = 400;
+
+const DEFAULT_CODE_TEMPLATES: Record<number, string> = {
+  1: `function solveQuest() {\n  // Quest 01: The Green Glen\n  // Write reusable function statements inside this block!\n  moveRight();\n  moveRight();\n  moveDown();\n}\n\nsolveQuest();\n`,
+  2: `function solveQuest() {\n  // Quest 02: Gatekeeper's Pass\n  // Navigate to the key, collect it using collectKey(), then unlock the door using openDoor()!\n  moveRight();\n}\n\nsolveQuest();\n`,
+  3: `function solveQuest() {\n  // Quest 03: Lost Pouch Creek\n  // Collect all 5 coins along the paths using collectCoin()!\n  \n}\n\nsolveQuest();\n`,
+  4: `function solveQuest() {\n  // Quest 04: Sentinel Border\n  // Detect the sentinel guard ahead using isSentinelAhead(), then attack using fightSentinel()!\n  \n}\n\nsolveQuest();\n`,
+  5: `function solveQuest() {\n  // Quest 05: Trapwood Forest\n  // Use isTrapAhead() to check for spikes, and consumeFood() to restore health!\n  \n}\n\nsolveQuest();\n`,
+  6: `function solveQuest() {\n  // Quest 06: Switchback Mines\n  // Check if a switch is ahead, activate it using activateSwitch() to open the energy gates!\n  \n}\n\nsolveQuest();\n`,
+  7: `function solveQuest() {\n  // Quest 07: Echoing Caves\n  // Use isRockAhead() to find boulders and pushRock() to clear your path!\n  \n}\n\nsolveQuest();\n`,
+  8: `function solveQuest() {\n  // Quest 08: The Forgotten Vault\n  // Use isDoorAhead() to open gates and isChestAhead() / openChest() to loot chests!\n  \n}\n\nsolveQuest();\n`,
+  9: `function solveQuest() {\n  // Quest 09: River of Riches\n  // Check your HP using getHP() inside a conditional statement to decide when to heal!\n  \n}\n\nsolveQuest();\n`,
+  10: `function solveQuest() {\n  // Quest 10: Guardian Fortress\n  // Defeat guards, unlock doors, and rescue the trapped NPC using rescueNPC()!\n  \n}\n\nsolveQuest();\n`,
+  11: `function solveQuest() {\n  // Quest 11: Valley of Loops\n  // A loop (for or while) is REQUIRED! Automate the pattern: Key -> Door -> Coin -> Coin\n  \n}\n\nsolveQuest();\n`,
+  12: `function solveQuest() {\n  // Quest 12: Ruined Keep\n  // Loop and check sensors to fight sentinels and drink healing potions dynamically!\n  \n}\n\nsolveQuest();\n`,
+  13: `function solveQuest() {\n  // Quest 13: Wizard's Labyrinth\n  // Define a helper function to inspect side caverns, collect crystals, and return!\n  \n}\n\nsolveQuest();\n`,
+  14: `function solveQuest() {\n  // Quest 14: The Crystal Spire\n  // Automate checking for rocks using isRockAhead(), pushing them, and harvesting crystals!\n  \n}\n\nsolveQuest();\n`,
+  15: `function solveQuest() {\n  // Quest 15: Sentinel Citadel\n  // The final dungeon. Combine loops, conditionals, custom functions, and sensors to escape!\n  \n}\n\nsolveQuest();\n`
+};
+
+export default function LevelPlayPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = use(params);
+  const levelId = Number(resolvedParams.id);
+
+  const { user, loading } = useAuth();
+  const router = useRouter();
+  const { showToast } = useToast();
+
+  // Progress States connected to Zustand Store
+  const progress = useGameStore((state) => state.progress);
+  const progressLoading = useGameStore((state) => state.progressLoading);
+  const fetchProgress = useGameStore((state) => state.fetchProgress);
+  const completeLevel = useGameStore((state) => state.completeLevel);
+
+  // Active Game State
+  const [position, setPosition] = useState<Position>({ x: 0, y: 0 });
+  const [liveGrid, setLiveGrid] = useState<number[][]>([]);
+  const [code, setCode] = useState<string>("");
+  const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [isWin, setIsWin] = useState<boolean>(false);
+  
+  // Modals
+  const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
+  const [showObjectivesModal, setShowObjectivesModal] = useState<boolean>(false);
+  
+  // Game Stats
+  const [hp, setHp] = useState<number>(100);
+  const [coins, setCoins] = useState<number>(0);
+  const [crystals, setCrystals] = useState<number>(0);
+  const [keysCollected, setKeysCollected] = useState<number>(0);
+  const [npcsRescued, setNpcsRescued] = useState<number>(0);
+  const [chestsOpened, setChestsOpened] = useState<number>(0);
+  const [switchesActivated, setSwitchesActivated] = useState<number>(0);
+  const [pushesCount, setPushesCount] = useState<number>(0);
+
+  // Modal Stats
+  const [stars, setStars] = useState<number>(1);
+  const [winStats, setWinStats] = useState<{
+    hp: number;
+    coins: number;
+    crystals: number;
+    moves: number;
+    lines: number;
+  }>({ hp: 100, coins: 0, crystals: 0, moves: 0, lines: 0 });
+
+  const isRunningRef = useRef(isRunning);
+  useEffect(() => {
+    isRunningRef.current = isRunning;
+  }, [isRunning]);
+
+  // Auth Protection Redirect
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace("/?auth=login");
+    }
+  }, [user, loading, router]);
+
+  useEffect(() => {
+    if (user) {
+      fetchProgress();
+    }
+  }, [user, fetchProgress]);
+
+  // Resolve active level details
+  const activeLevel = getLevelById(levelId);
+
+  // Helper to dynamically find the starting tile (2) inside any level grid
+  const findLevelStart = (grid: number[][]): Position => {
+    for (let y = 0; y < grid.length; y++) {
+      for (let x = 0; x < grid[y].length; x++) {
+        if (grid[y][x] === 2) return { x, y };
+      }
+    }
+    return { x: 0, y: 0 };
+  };
+
+  // Set up level state on load
+  useEffect(() => {
+    if (activeLevel) {
+      // Check if unlocked
+      if (progress.unlockedLevels.length > 0 && !progress.unlockedLevels.includes(levelId)) {
+        showToast("Access Denied! Complete preceding quests to unlock.", "error");
+        router.push("/levels");
+        return;
+      }
+
+      const start = findLevelStart(activeLevel.grid);
+      setPosition(start);
+      setLiveGrid(activeLevel.grid.map((row) => [...row]));
+      setCode(DEFAULT_CODE_TEMPLATES[levelId] || "// Write your code here...\n");
+      setIsWin(false);
+      setIsRunning(false);
+      
+      // Reset stats
+      setHp(100);
+      setCoins(0);
+      setCrystals(0);
+      setKeysCollected(0);
+      setNpcsRescued(0);
+      setChestsOpened(0);
+      setSwitchesActivated(0);
+      setPushesCount(0);
+    }
+  }, [levelId, activeLevel, progress.unlockedLevels, router]);
+
+  if (!activeLevel) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-sans">
+        <span className="text-sm font-semibold tracking-wider text-rose-400">Quest Not Found</span>
+        <button onClick={() => router.push("/levels")} className="text-xs text-slate-300 underline">Back to Directory</button>
+      </div>
+    );
+  }
+
+  const calculateStars = (
+    lvl: Level,
+    finalHP: number,
+    finalCoins: number,
+    finalCrystals: number,
+    movesCount: number,
+    linesOfCode: number
+  ): number => {
+    let starsCount = 1;
+
+    // Check if secondary objectives are cleared
+    let secondaryCleared = true;
+    for (const obj of lvl.secondaryObjectives) {
+      if (obj.type === "collect_coins" && finalCoins < obj.target) secondaryCleared = false;
+      if (obj.type === "collect_crystals" && finalCrystals < obj.target) secondaryCleared = false;
+    }
+    if (lvl.secondaryObjectives.length > 0 && secondaryCleared) {
+      starsCount++;
+    }
+
+    // 3rd star criteria: high efficiency
+    const isHPHeuristicMet = finalHP >= 75;
+    const isLinesHeuristicMet = linesOfCode <= 25;
+    if (isHPHeuristicMet && isLinesHeuristicMet) {
+      starsCount = Math.min(3, starsCount + 1);
+    } else if (lvl.secondaryObjectives.length === 0 && (isHPHeuristicMet || isLinesHeuristicMet)) {
+      starsCount = 3;
+    }
+
+    return starsCount;
+  };
+
+  const getObjectiveProgress = (type: string): number => {
+    switch (type) {
+      case "collect_keys": return keysCollected;
+      case "collect_coins": return coins;
+      case "collect_crystals": return crystals;
+      case "defeat_enemies": {
+        let initialSentinels = 0;
+        let currentSentinels = 0;
+        for (let y = 0; y < activeLevel.grid.length; y++) {
+          for (let x = 0; x < activeLevel.grid[y].length; x++) {
+            if (activeLevel.grid[y][x] === 9) initialSentinels++;
+            if (liveGrid[y]?.[x] === 9) currentSentinels++;
+          }
+        }
+        return initialSentinels - currentSentinels;
+      }
+      case "push_rocks": return pushesCount;
+      case "rescue_npcs": return npcsRescued;
+      case "activate_switches": return switchesActivated;
+      case "open_chests": return chestsOpened;
+      default: return 0;
+    }
+  };
+
+  const handleRun = async () => {
+    if (isRunning) return;
+    setIsRunning(true);
+    setIsWin(false);
+
+    // Reset local stats
+    setHp(100);
+    setCoins(0);
+    setCrystals(0);
+    setKeysCollected(0);
+    setNpcsRescued(0);
+    setChestsOpened(0);
+    setSwitchesActivated(0);
+    setPushesCount(0);
+
+    const startPos = findLevelStart(activeLevel.grid);
+    setPosition(startPos);
+    setLiveGrid(activeLevel.grid.map((row) => [...row]));
+    await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY / 2));
+
+    const linesCount = code.split("\n").filter((line) => line.trim().length > 0).length;
+
+    // Simulate via Sandboxed Executor
+    const { actions, error, frames } = executeCode(
+      code,
+      startPos,
+      activeLevel.grid,
+      activeLevel.rules,
+      activeLevel.primaryObjectives,
+      activeLevel.secondaryObjectives
+    );
+
+    if (!frames || frames.length === 0) {
+      if (error) showToast(error, "error");
+      setIsRunning(false);
+      return;
+    }
+
+    // Playback loop for animation
+    for (let i = 1; i < frames.length; i++) {
+      if (!isRunningRef.current) break;
+
+      const frame = frames[i];
+      setPosition(frame.position);
+      setLiveGrid(frame.grid);
+      setHp(frame.hp);
+      setCoins(frame.coins);
+      setCrystals(frame.crystals);
+      setKeysCollected(frame.keys);
+      setNpcsRescued(frame.npcsRescued);
+      setChestsOpened(frame.chestsOpened);
+      setSwitchesActivated(frame.switchesActivated);
+
+      // Increment pushes locally if action was a push rock
+      if (actions[i - 1] === "pushRock") {
+        setPushesCount((p) => p + 1);
+      }
+
+      await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY));
+    }
+
+    if (!isRunningRef.current) {
+      setIsRunning(false);
+      return;
+    }
+
+    if (error) {
+      showToast(error, "error");
+    } else {
+      // Calculate achievements and stars
+      const finalHP = frames[frames.length - 1].hp;
+      const finalCoins = frames[frames.length - 1].coins;
+      const finalCrystals = frames[frames.length - 1].crystals;
+      const movesCount = actions.filter((a) =>
+        ["moveRight", "moveLeft", "moveUp", "moveDown"].includes(a)
+      ).length;
+
+      const starsEarned = calculateStars(
+        activeLevel,
+        finalHP,
+        finalCoins,
+        finalCrystals,
+        movesCount,
+        linesCount
+      );
+
+      setStars(starsEarned);
+      setWinStats({
+        hp: finalHP,
+        coins: finalCoins,
+        crystals: finalCrystals,
+        moves: movesCount,
+        lines: linesCount,
+      });
+
+      await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY));
+      setIsWin(true);
+      setIsRunning(false);
+      await completeLevel(activeLevel.id);
+      return;
+    }
+
+    setIsRunning(false);
+  };
+
+  const handleReset = () => {
+    setIsRunning(false);
+    const start = findLevelStart(activeLevel.grid);
+    setPosition(start);
+    setLiveGrid(activeLevel.grid.map((row) => [...row]));
+    setIsWin(false);
+    setHp(100);
+    setCoins(0);
+    setCrystals(0);
+    setKeysCollected(0);
+    setNpcsRescued(0);
+    setChestsOpened(0);
+    setSwitchesActivated(0);
+    setPushesCount(0);
+  };
+
+  const handleNextLevel = () => {
+    const nextId = activeLevel.id + 1;
+    if (nextId <= ALL_LEVELS.length) {
+      router.push(`/levels/${nextId}`);
+    }
+  };
+
+  const handleBackToSelector = async () => {
+    setIsRunning(false);
+    setIsWin(false);
+    await fetchProgress();
+    router.push("/levels");
+  };
+
+  if (loading || !user || progressLoading) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-sans">
+        <div className="animate-spin h-8 w-8 border-4 border-emerald-500 border-t-transparent rounded-full" />
+        <span className="text-sm font-semibold tracking-wider uppercase text-emerald-400/85 animate-pulse">Syncing Engine...</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className="h-screen w-screen bg-slate-950 text-slate-200 flex flex-col font-sans overflow-hidden select-none">
+      
+      {/* Immersive Top Control Panel */}
+      <header className="h-14 bg-slate-900/60 border-b border-slate-900 flex items-center justify-between px-6 shrink-0 z-30">
+        <div className="flex items-center gap-4">
+          <button
+            onClick={handleBackToSelector}
+            className="flex items-center gap-2 text-xs font-bold text-slate-400 hover:text-slate-200 bg-slate-950/80 border border-slate-800/80 px-3.5 py-1.5 rounded-xl transition-all cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3.5 h-3.5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+            </svg>
+            Quests
+          </button>
+          <div className="h-4 w-px bg-slate-800" />
+          <div className="flex items-center gap-2">
+            <span className={`text-[9px] font-bold px-2 py-0.5 rounded-md uppercase tracking-wider ${
+              activeLevel.category === "easy"
+                ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                : activeLevel.category === "medium"
+                  ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+                  : "bg-rose-500/10 text-rose-400 border border-rose-500/20"
+            }`}>
+              {activeLevel.category}
+            </span>
+            <span className="text-xs font-extrabold text-slate-400 tracking-wide">
+              Quest {String(activeLevel.id).padStart(3, "0")}:
+            </span>
+            <span className="text-sm font-black text-slate-100 tracking-tight">
+              {activeLevel.name}
+            </span>
+          </div>
+        </div>
+
+        {/* Header action buttons */}
+        <div className="flex items-center gap-2">
+          {/* Note / Quest Objectives Icon button */}
+          <button
+            onClick={() => setShowObjectivesModal(true)}
+            className="w-9 h-9 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700 hover:bg-slate-900 flex items-center justify-center transition-all focus:outline-none cursor-pointer"
+            title="Quest Intel & Objectives"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h3.75M9 15h3.75M9 18h3.75m3 .75H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08m-5.801 0c-.065.21-.1.433-.1.664 0 .414.336.75.75.75h4.5a.75.75 0 0 0 .75-.75 2.25 2.25 0 0 0-.1-.664m-5.8 0A2.251 2.251 0 0 1 13.5 2.25H15c1.03 0 1.9.693 2.166 1.638m-7.377 0A48.536 48.536 0 0 1 12 3m0 0c-1.135.07-2.233.222-3.268.452m-1.123.08A2.25 2.25 0 0 0 5.625 5.86v12.89a2.25 2.25 0 0 0 2.25 2.25h9.184M8.25 8.25h.008v.008H8.25V8.25Z" />
+            </svg>
+          </button>
+
+          {/* Info / Help button */}
+          <button
+            onClick={() => setShowHelpModal(true)}
+            className="w-9 h-9 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-slate-100 hover:border-slate-700 hover:bg-slate-900 flex items-center justify-center transition-all focus:outline-none cursor-pointer"
+            title="Commands Catalog"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-5 h-5">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      {/* Taller Top Status HUD Bar */}
+      <div className="bg-slate-950 border-b border-slate-900/60 flex flex-wrap items-center justify-between px-6 py-2.5 shrink-0 z-20 gap-4 text-xs font-semibold">
+        {/* HP & Core Inventory */}
+        <div className="flex items-center gap-4 flex-wrap">
+          {/* Health Gauge */}
+          <div className="flex items-center gap-2 border-r border-slate-900/80 pr-4">
+            <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Health:</span>
+            <span className={`font-black ${hp > 50 ? "text-emerald-450" : hp > 25 ? "text-amber-450" : "text-rose-500 animate-pulse"}`}>
+              {hp}/100
+            </span>
+            <div className="w-20 h-2 bg-slate-900 border border-slate-800 rounded-full overflow-hidden">
+              <div
+                className={`h-full bg-linear-to-r transition-all duration-300 ${
+                  hp > 50 ? "from-emerald-500 to-teal-450" : hp > 25 ? "from-amber-500 to-orange-400" : "from-rose-600 to-rose-455 animate-pulse"
+                }`}
+                style={{ width: `${hp}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Gold */}
+          <div className="flex items-center gap-1.5 border-r border-slate-900/80 pr-4">
+            <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Gold:</span>
+            <span className="font-extrabold text-amber-400 flex items-center gap-1">🪙 {coins}</span>
+          </div>
+
+          {/* Crystals */}
+          <div className="flex items-center gap-1.5 border-r border-slate-900/80 pr-4">
+            <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Crystals:</span>
+            <span className="font-extrabold text-cyan-400 flex items-center gap-1">💎 {crystals}</span>
+          </div>
+
+          {/* Keys */}
+          <div className="flex items-center gap-1.5">
+            <span className="text-[10px] uppercase font-bold text-slate-500 tracking-wider">Keys:</span>
+            <span className="font-extrabold text-indigo-400 flex items-center gap-1">🔑 {keysCollected}</span>
+          </div>
+        </div>
+
+        {/* Quest Interactions */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-1.5 bg-slate-900/40 px-2.5 py-1 rounded-lg border border-slate-900">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Rescued:</span>
+            <span className="font-extrabold text-emerald-450">🧙‍♂️ {npcsRescued}</span>
+          </div>
+          
+          <div className="flex items-center gap-1.5 bg-slate-900/40 px-2.5 py-1 rounded-lg border border-slate-900">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Chests:</span>
+            <span className="font-extrabold text-yellow-500">📦 {chestsOpened}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-slate-900/40 px-2.5 py-1 rounded-lg border border-slate-900">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Switches:</span>
+            <span className="font-extrabold text-pink-400">⚙️ {switchesActivated}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5 bg-slate-900/40 px-2.5 py-1 rounded-lg border border-slate-900">
+            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Pushes:</span>
+            <span className="font-extrabold text-slate-350">🪨 {pushesCount}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Main Grid split layout */}
+      <div className="grow flex flex-col lg:flex-row min-h-0 overflow-hidden">
+        
+        {/* LEFT COLUMN: Map Panel (Full Width and Height) */}
+        <div className="w-full lg:w-1/2 flex flex-col min-h-0 bg-slate-950 border-r border-slate-900 p-6">
+          {/* Game Map Box */}
+          <div className="flex-1 flex items-center justify-center min-h-[350px] lg:min-h-0 bg-slate-950">
+            <GameCanvas position={position} grid={liveGrid} />
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Code Editor Panel */}
+        <div className="w-full lg:w-1/2 flex flex-col min-h-0 bg-slate-900/20 p-6 space-y-4">
+          <div className="grow min-h-0">
+            <CodeEditor
+              code={code}
+              onChange={setCode}
+              disabled={isRunning}
+            />
+          </div>
+          <div className="shrink-0">
+            <Controls
+              onRun={handleRun}
+              onReset={handleReset}
+              isRunning={isRunning}
+            />
+          </div>
+        </div>
+
+      </div>
+
+      {/* Campaign win notification modal */}
+      <WinModal
+        isOpen={isWin}
+        onPlayAgain={handleReset}
+        onNextLevel={handleNextLevel}
+        onBackToSelector={handleBackToSelector}
+        hasNextLevel={activeLevel.id < ALL_LEVELS.length}
+        stars={stars}
+        stats={winStats}
+      />
+
+      {/* Quest Intel & Objectives Checklist Modal */}
+      {showObjectivesModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+          <div className="absolute inset-0" onClick={() => setShowObjectivesModal(false)} />
+          <div className="relative w-full max-w-lg rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 md:p-8 animate-in zoom-in-95 duration-200 z-10 flex flex-col max-h-[80vh]">
+            {/* Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+              <div>
+                <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+                  Quest {String(activeLevel.id).padStart(3, "0")}
+                </span>
+                <h3 className="text-lg font-black text-slate-100 tracking-tight mt-1.5 uppercase">{activeLevel.name}</h3>
+              </div>
+              <button
+                onClick={() => setShowObjectivesModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-850 hover:bg-slate-855 text-slate-400 hover:text-slate-100 flex items-center justify-center transition-colors focus:outline-none cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Scrollable Objectives list */}
+            <div className="grow overflow-y-auto py-6 space-y-6">
+              <div className="bg-slate-950/50 p-4 rounded-2xl border border-slate-850">
+                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Quest Story Description</h4>
+                <p className="text-xs text-slate-300 font-medium leading-relaxed">{activeLevel.description}</p>
+              </div>
+
+              {/* Primary list */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-bold text-cyan-400 uppercase tracking-widest">Primary Objectives</h4>
+                <div className="space-y-2">
+                  {activeLevel.primaryObjectives.map((obj, index) => {
+                    const current = getObjectiveProgress(obj.type);
+                    const isCompleted = current >= obj.target;
+                    return (
+                      <div key={index} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-950/30 border border-slate-850 font-medium">
+                        <span className={`text-base shrink-0 ${isCompleted ? "text-emerald-400" : "text-slate-600 animate-pulse"}`}>
+                          {isCompleted ? "✓" : "○"}
+                        </span>
+                        <span className={`text-xs ${isCompleted ? "line-through text-slate-500 font-normal" : "text-slate-200"}`}>
+                          {obj.description} {obj.target > 0 && `(${current}/${obj.target})`}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Secondary list */}
+              {activeLevel.secondaryObjectives.length > 0 && (
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-amber-400 uppercase tracking-widest">Secondary Objectives</h4>
+                  <div className="space-y-2">
+                    {activeLevel.secondaryObjectives.map((obj, index) => {
+                      const current = getObjectiveProgress(obj.type);
+                      const isCompleted = current >= obj.target;
+                      return (
+                        <div key={index} className="flex items-center gap-3 px-4 py-3 rounded-xl bg-slate-950/30 border border-slate-850 font-medium">
+                          <span className={`text-base shrink-0 ${isCompleted ? "text-amber-400" : "text-slate-700"}`}>
+                            {isCompleted ? "★" : "☆"}
+                          </span>
+                          <span className={`text-xs ${isCompleted ? "line-through text-slate-500 font-normal" : "text-slate-350"}`}>
+                            {obj.description} {obj.target > 0 && `(${current}/${obj.target})`}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            <div className="flex justify-end pt-4 border-t border-slate-800">
+              <button
+                onClick={() => setShowObjectivesModal(false)}
+                className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all duration-200 cursor-pointer"
+              >
+                Close Intel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Commands / Reference Help Modal */}
+      {showHelpModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
+          <div className="absolute inset-0" onClick={() => setShowHelpModal(false)} />
+          <div className="relative w-full max-w-2xl rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 md:p-8 animate-in zoom-in-95 duration-200 z-10 flex flex-col max-h-[85vh]">
+            
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+              <div>
+                <h3 className="text-lg font-black text-slate-100 uppercase tracking-wide">Commands Catalog</h3>
+                <p className="text-slate-400 text-xs mt-0.5">Use these APIs to control your hero programmatically.</p>
+              </div>
+              <button
+                onClick={() => setShowHelpModal(false)}
+                className="w-8 h-8 rounded-full bg-slate-850 hover:bg-slate-855 text-slate-400 hover:text-slate-100 flex items-center justify-center transition-colors focus:outline-none cursor-pointer"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+
+            {/* Scrollable Documentation Content */}
+            <div className="grow overflow-y-auto py-6 space-y-6 pr-2 font-sans">
+              
+              {/* Category 1: Movement */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-black text-cyan-400 uppercase tracking-widest">1. Movement Commands</h4>
+                <div className="overflow-hidden rounded-xl border border-slate-850 bg-slate-950/40">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-950/80 border-b border-slate-850 text-slate-400 font-bold">
+                        <th className="p-3">Command</th>
+                        <th className="p-3">Functionality</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-850/60 font-medium text-slate-300">
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">moveRight()</td>
+                        <td className="p-3">Moves the character 1 step to the right. Returns <code className="text-cyan-400">boolean</code>.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">moveLeft()</td>
+                        <td className="p-3">Moves the character 1 step to the left. Returns <code className="text-cyan-400">boolean</code>.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">moveUp()</td>
+                        <td className="p-3">Moves the character 1 step up. Returns <code className="text-cyan-400">boolean</code>.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">moveDown()</td>
+                        <td className="p-3">Moves the character 1 step down. Returns <code className="text-cyan-400">boolean</code>.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Category 2: Interactions */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-black text-amber-400 uppercase tracking-widest">2. Interaction Commands</h4>
+                <p className="text-[11px] text-slate-400 leading-normal">Note: Your character must be adjacent to the target to perform these actions successfully.</p>
+                <div className="overflow-hidden rounded-xl border border-slate-850 bg-slate-950/40">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-950/80 border-b border-slate-850 text-slate-400 font-bold">
+                        <th className="p-3">Command</th>
+                        <th className="p-3">Action</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-850/60 font-medium text-slate-300">
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">collectKey()</td>
+                        <td className="p-3">Collects an adjacent golden key (needed for locked doors).</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">openDoor()</td>
+                        <td className="p-3">Unlocks an adjacent locked iron gate if a key is held.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">fightSentinel()</td>
+                        <td className="p-3">Attacks and defeats an adjacent Sentinel guard blockading paths.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">collectCoin()</td>
+                        <td className="p-3">Collects an adjacent gold coin (increases gold count).</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">openChest()</td>
+                        <td className="p-3">Opens an adjacent chest (adds bonus gold).</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">activateSwitch()</td>
+                        <td className="p-3">Toggles a pressure switch plate on or adjacent cell to open laser gates.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">rescueNPC()</td>
+                        <td className="p-3">Rescues a trapped friendly wizard/NPC in proximity.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">collectCrystal()</td>
+                        <td className="p-3">Harvests an adjacent cyan crystal fragment.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">consumeFood()</td>
+                        <td className="p-3">Consumes adjacent food/potion to restore 30 Health Points (HP).</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">pushRock()</td>
+                        <td className="p-3">Pushes an adjacent stone block forward to clear a path.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Category 3: Sensors */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-black text-rose-400 uppercase tracking-widest">3. Environment Sensors</h4>
+                <p className="text-[11px] text-slate-400 leading-normal">These functions inspect the immediate tile directly in front of the hero's current direction. Perfect for <code className="text-rose-400">if/else</code> checks.</p>
+                <div className="overflow-hidden rounded-xl border border-slate-850 bg-slate-950/40">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-950/80 border-b border-slate-850 text-slate-400 font-bold">
+                        <th className="p-3">Sensor function</th>
+                        <th className="p-3">Returns true if...</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-850/60 font-medium text-slate-300">
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isWallAhead()</td>
+                        <td className="p-3">A wall block occupies the tile ahead.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isTrapAhead()</td>
+                        <td className="p-3">An active spiked trap is in front of the hero.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isSentinelAhead()</td>
+                        <td className="p-3">An active Cyber Sentinel guard is blockading the path.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isKeyAhead()</td>
+                        <td className="p-3">A collectible key is ahead.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isDoorAhead()</td>
+                        <td className="p-3">A locked iron door is ahead.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isRockAhead()</td>
+                        <td className="p-3">A pushable stone boulder is ahead.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isChestAhead()</td>
+                        <td className="p-3">A treasure chest is ahead.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isSwitchAhead()</td>
+                        <td className="p-3">A switch plate is ahead.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isNPCAhead()</td>
+                        <td className="p-3">An NPC is ahead.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isCrystalAhead()</td>
+                        <td className="p-3">A crystal fragment is ahead.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">isFoodAhead()</td>
+                        <td className="p-3">A healing food/potion flask is ahead.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Category 4: Status Getters */}
+              <div className="space-y-3">
+                <h4 className="text-xs font-black text-indigo-400 uppercase tracking-widest">4. Hero Status Getters</h4>
+                <div className="overflow-hidden rounded-xl border border-slate-850 bg-slate-950/40">
+                  <table className="w-full text-left text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-950/80 border-b border-slate-850 text-slate-400 font-bold">
+                        <th className="p-3">Query</th>
+                        <th className="p-3">Returned value</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-850/60 font-medium text-slate-300">
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">getHP()</td>
+                        <td className="p-3">Returns current Health Points integer (<code className="text-indigo-400">0</code> to <code className="text-indigo-400">100</code>).</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">getCoinsCount()</td>
+                        <td className="p-3">Returns the number of gold coins currently collected.</td>
+                      </tr>
+                      <tr>
+                        <td className="p-3 font-mono text-emerald-400">getKeysCount()</td>
+                        <td className="p-3">Returns the number of keys currently in inventory.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Modal Footer */}
+            <div className="flex justify-end pt-4 border-t border-slate-800 shrink-0">
+              <button
+                onClick={() => setShowHelpModal(false)}
+                className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all duration-200 cursor-pointer"
+              >
+                Close Reference
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

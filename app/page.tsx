@@ -35,7 +35,7 @@ function LandingPageContent() {
 
   const handlePlayClick = () => {
     if (user) {
-      router.push("/play");
+      router.push("/levels");
     } else {
       setShowAuthModal(true);
     }
@@ -60,7 +60,7 @@ function LandingPageContent() {
       setShowAuthModal(false);
       setName("");
       setPassword("");
-      router.push("/play");
+      router.push("/levels");
     }
   };
 
@@ -104,7 +104,7 @@ function LandingPageContent() {
               <span className="flex items-center justify-center gap-2">
                 {user ? "Continue Adventure" : "Play Now"}
                 <svg
-                  xmlns="http://www.w3.org/2000/svg"
+                  xmlns="http://www.w3.org/2050/svg"
                   fill="none"
                   viewBox="0 0 24 24"
                   strokeWidth={2.5}
@@ -265,7 +265,7 @@ function LandingPageContent() {
                           key={opt.id}
                           type="button"
                           onClick={() => setSelectedAvatar(opt.id)}
-                          className={`group flex flex-col items-center p-2 rounded-xl border transition-all duration-200 ${
+                          className={`group flex flex-col items-center p-2 rounded-xl border transition-all duration-205 ${
                             isSelected
                               ? "border-emerald-500 bg-emerald-500/10"
                               : "border-slate-850 bg-slate-950/30 hover:border-slate-800 hover:bg-slate-950"

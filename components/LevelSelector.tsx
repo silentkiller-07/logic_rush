@@ -47,9 +47,9 @@ export default function LevelSelector({
             <div className="w-20 h-1.5 bg-slate-900 border border-slate-800 rounded-full overflow-hidden hidden sm:block">
               <div
                 className={`h-full bg-linear-to-r ${
-                  title.toLowerCase() === "easy"
+                  title.toLowerCase().startsWith("easy")
                     ? "from-emerald-400 to-teal-400"
-                    : title.toLowerCase() === "medium"
+                    : title.toLowerCase().startsWith("medium")
                     ? "from-amber-400 to-orange-400"
                     : "from-rose-400 to-purple-400"
                 }`}
@@ -70,7 +70,7 @@ export default function LevelSelector({
                 key={lvl.id}
                 disabled={!isUnlocked}
                 onClick={() => onSelectLevel(lvl.id)}
-                className={`group relative text-left p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between h-[135px] cursor-pointer ${
+                className={`group relative text-left p-5 rounded-2xl border transition-all duration-300 flex flex-col justify-between min-h-[170px] cursor-pointer ${
                   isCompleted
                     ? "bg-emerald-950/20 border-emerald-500/30 hover:border-emerald-500 shadow-md shadow-emerald-950/10"
                     : isUnlocked
@@ -84,31 +84,42 @@ export default function LevelSelector({
                 )}
 
                 {/* Level Title and Status Icon */}
-                <div className="flex items-start justify-between w-full">
-                  <div>
-                    <span className="text-[11px] font-bold text-slate-500 tracking-wider uppercase">Level</span>
-                    <h4 className="text-2xl font-black text-slate-100 tracking-tight">
-                      {String(lvl.id).padStart(3, "0")}
+                <div className="flex items-start justify-between w-full gap-2">
+                  <div className="min-w-0 flex-1">
+                    <span className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">
+                      Quest {String(lvl.id).padStart(2, "0")}
+                    </span>
+                    <h4 className="text-sm font-black text-slate-100 tracking-tight truncate mt-0.5" title={lvl.name}>
+                      {lvl.name}
                     </h4>
+                    {isUnlocked ? (
+                      <p className="text-[10px] font-semibold text-slate-400 mt-1 line-clamp-3 leading-snug">
+                        {lvl.description}
+                      </p>
+                    ) : (
+                      <p className="text-[10px] font-semibold text-slate-500 italic mt-1 leading-snug">
+                        Locked by campaign progress.
+                      </p>
+                    )}
                   </div>
 
                   {/* Status Indicator */}
-                  <div>
+                  <div className="shrink-0">
                     {isCompleted ? (
-                      <div className="w-7 h-7 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4">
+                      <div className="w-6 h-6 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3.5 h-3.5">
                           <path strokeLinecap="round" strokeLinejoin="round" d="m4.5 12.75 6 6 9-13.5" />
                         </svg>
                       </div>
                     ) : isUnlocked ? (
-                      <div className="w-7 h-7 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-4 h-4">
+                      <div className="w-6 h-6 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2.5} stroke="currentColor" className="w-3.5 h-3.5">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z" />
                         </svg>
                       </div>
                     ) : (
-                      <div className="w-7 h-7 rounded-full bg-slate-950/80 border border-slate-900 flex items-center justify-center text-slate-600">
-                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-4 h-4">
+                      <div className="w-6 h-6 rounded-full bg-slate-950/80 border border-slate-905 flex items-center justify-center text-slate-600">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-3.5 h-3.5">
                           <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z" />
                         </svg>
                       </div>
@@ -117,12 +128,18 @@ export default function LevelSelector({
                 </div>
 
                 {/* Level Detail Label */}
-                <div className="w-full mt-auto flex items-center justify-between text-slate-400">
-                  <span className="text-[10px] font-bold tracking-wider uppercase opacity-75">
-                    {lvl.rules.enemies || lvl.rules.traps ? "Danger Zone" : lvl.rules.collectibleKeys ? "Keys & Doors" : lvl.rules.pushableRocks ? "Rocks & Push" : "Navigation"}
+                <div className="w-full mt-4 flex items-center justify-between text-slate-400">
+                  <span className="text-[9px] font-bold tracking-wider uppercase opacity-75">
+                    {lvl.rules.enemies || lvl.rules.traps
+                      ? "Danger Zone"
+                      : lvl.rules.collectibleKeys
+                      ? "Keys & Doors"
+                      : lvl.rules.pushableRocks
+                      ? "Rocks & Push"
+                      : "Navigation"}
                   </span>
                   {isUnlocked && !isCompleted && (
-                    <span className="text-[10px] font-extrabold text-cyan-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300 uppercase tracking-widest">
+                    <span className="text-[9px] font-extrabold text-cyan-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300 uppercase tracking-widest">
                       Quest →
                     </span>
                   )}
