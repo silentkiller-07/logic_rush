@@ -16,6 +16,10 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
   const gridHeight = grid?.length ?? 10;
   const gridWidth = grid?.[0]?.length ?? 10;
 
+  // Viewport dimensions (centered on player)
+  const VIEWPORT_WIDTH = Math.min(gridWidth, 12);
+  const VIEWPORT_HEIGHT = Math.min(gridHeight, 10);
+
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || !grid) return;
@@ -23,14 +27,24 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // Calculate camera offsets centered on player
+    let cameraX = position.x - Math.floor(VIEWPORT_WIDTH / 2);
+    let cameraY = position.y - Math.floor(VIEWPORT_HEIGHT / 2);
 
-      for (let y = 0; y < gridHeight; y++) {
-        for (let x = 0; x < gridWidth; x++) {
+    // Clamp camera offsets to grid boundaries
+    cameraX = Math.max(0, Math.min(cameraX, gridWidth - VIEWPORT_WIDTH));
+    cameraY = Math.max(0, Math.min(cameraY, gridHeight - VIEWPORT_HEIGHT));
+
+    const draw = () => {
+      // Clear viewport canvas area
+      ctx.clearRect(0, 0, VIEWPORT_WIDTH * TILE_SIZE, VIEWPORT_HEIGHT * TILE_SIZE);
+
+      // Only loop through visible tiles in the camera viewport
+      for (let y = cameraY; y < cameraY + VIEWPORT_HEIGHT; y++) {
+        for (let x = cameraX; x < cameraX + VIEWPORT_WIDTH; x++) {
           const tile = grid[y]?.[x] ?? 0;
-          const px = x * TILE_SIZE;
-          const py = y * TILE_SIZE;
+          const px = (x - cameraX) * TILE_SIZE;
+          const py = (y - cameraY) * TILE_SIZE;
 
           // Default floor / path
           ctx.fillStyle = "#0f172a"; // slate-950
@@ -396,9 +410,9 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
         }
       }
 
-      // Draw Hero (Sprite or Fallback yellow block)
-      const px = position.x * TILE_SIZE;
-      const py = position.y * TILE_SIZE;
+      // Draw Hero centered relative to camera
+      const px = (position.x - cameraX) * TILE_SIZE;
+      const py = (position.y - cameraY) * TILE_SIZE;
 
       if (imageRef.current) {
         ctx.drawImage(imageRef.current, px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
@@ -428,14 +442,14 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
     }
 
     draw();
-  }, [position, grid, gridHeight, gridWidth]);
+  }, [position, grid, gridHeight, gridWidth, VIEWPORT_WIDTH, VIEWPORT_HEIGHT]);
 
   return (
     <div className="w-full h-full max-w-full max-h-full p-2 bg-slate-900/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-2xl flex items-center justify-center overflow-hidden">
       <canvas
         ref={canvasRef}
-        width={gridWidth * TILE_SIZE}
-        height={gridHeight * TILE_SIZE}
+        width={VIEWPORT_WIDTH * TILE_SIZE}
+        height={VIEWPORT_HEIGHT * TILE_SIZE}
         className="max-w-full max-h-[70vh] lg:max-h-[75vh] w-auto h-auto object-contain rounded-xl shadow-inner bg-slate-950 transition-all"
       />
     </div>

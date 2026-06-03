@@ -16,21 +16,11 @@ import { useGameStore } from "@/store/useGameStore";
 const MOVEMENT_DELAY = 400;
 
 const DEFAULT_CODE_TEMPLATES: Record<number, string> = {
-  1: `function solveQuest() {\n  // Quest 01: The Green Glen\n  // Write reusable function statements inside this block!\n  moveRight();\n  moveRight();\n  moveDown();\n}\n\nsolveQuest();\n`,
-  2: `function solveQuest() {\n  // Quest 02: Gatekeeper's Pass\n  // Navigate to the key, collect it using collectKey(), then unlock the door using openDoor()!\n  moveRight();\n}\n\nsolveQuest();\n`,
-  3: `function solveQuest() {\n  // Quest 03: Lost Pouch Creek\n  // Collect all 5 coins along the paths using collectCoin()!\n  \n}\n\nsolveQuest();\n`,
-  4: `function solveQuest() {\n  // Quest 04: Sentinel Border\n  // Detect the sentinel guard ahead using isSentinelAhead(), then attack using fightSentinel()!\n  \n}\n\nsolveQuest();\n`,
-  5: `function solveQuest() {\n  // Quest 05: Trapwood Forest\n  // Use isTrapAhead() to check for spikes, and consumeFood() to restore health!\n  \n}\n\nsolveQuest();\n`,
-  6: `function solveQuest() {\n  // Quest 06: Switchback Mines\n  // Check if a switch is ahead, activate it using activateSwitch() to open the energy gates!\n  \n}\n\nsolveQuest();\n`,
-  7: `function solveQuest() {\n  // Quest 07: Echoing Caves\n  // Use isRockAhead() to find boulders and pushRock() to clear your path!\n  \n}\n\nsolveQuest();\n`,
-  8: `function solveQuest() {\n  // Quest 08: The Forgotten Vault\n  // Use isDoorAhead() to open gates and isChestAhead() / openChest() to loot chests!\n  \n}\n\nsolveQuest();\n`,
-  9: `function solveQuest() {\n  // Quest 09: River of Riches\n  // Check your HP using getHP() inside a conditional statement to decide when to heal!\n  \n}\n\nsolveQuest();\n`,
-  10: `function solveQuest() {\n  // Quest 10: Guardian Fortress\n  // Defeat guards, unlock doors, and rescue the trapped NPC using rescueNPC()!\n  \n}\n\nsolveQuest();\n`,
-  11: `function solveQuest() {\n  // Quest 11: Valley of Loops\n  // A loop (for or while) is REQUIRED! Automate the pattern: Key -> Door -> Coin -> Coin\n  \n}\n\nsolveQuest();\n`,
-  12: `function solveQuest() {\n  // Quest 12: Ruined Keep\n  // Loop and check sensors to fight sentinels and drink healing potions dynamically!\n  \n}\n\nsolveQuest();\n`,
-  13: `function solveQuest() {\n  // Quest 13: Wizard's Labyrinth\n  // Define a helper function to inspect side caverns, collect crystals, and return!\n  \n}\n\nsolveQuest();\n`,
-  14: `function solveQuest() {\n  // Quest 14: The Crystal Spire\n  // Automate checking for rocks using isRockAhead(), pushing them, and harvesting crystals!\n  \n}\n\nsolveQuest();\n`,
-  15: `function solveQuest() {\n  // Quest 15: Sentinel Citadel\n  // The final dungeon. Combine loops, conditionals, custom functions, and sensors to escape!\n  \n}\n\nsolveQuest();\n`,
+  1: `function solveQuest() {\n  // Quest 01: Winding Caves of Odyssey\n  // Move along the main corridor, go up/down to collect keys and toggle switches, then exit!\n  \n}\n\nsolveQuest();\n`,
+  2: `function solveQuest() {\n  // Quest 02: The Chamber of Echoes\n  // Navigate the winding paths, collect the keys, activate switches, and defeat sentinel guards!\n  \n}\n\nsolveQuest();\n`,
+  3: `function solveQuest() {\n  // Quest 03: The Sentinel Fortress\n  // Sneak past or defeat sentinel cores, collect keys, and open chest chambers!\n  \n}\n\nsolveQuest();\n`,
+  4: `function solveQuest() {\n  // Quest 04: The Gatekeeper's Vault\n  // Activate both switches to open the energy gates, collect the hammer, and smash through rocks!\n  \n}\n\nsolveQuest();\n`,
+  5: `function solveQuest() {\n  // Quest 05: The Grand Escape\n  // The ultimate test! Combine loops, conditionals, sensors, and actions to clear the temple.\n  \n}\n\nsolveQuest();\n`,
 };
 
 export default function LevelPlayPage({
