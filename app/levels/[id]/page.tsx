@@ -28,8 +28,8 @@ export default function LevelPlayPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const resolvedParams = use(params);
-  const levelId = Number(resolvedParams.id);
+  const resolvedParams = params ? use(params) : { id: "1" };
+  const levelId = Number(resolvedParams?.id ?? 1);
 
   const { user, loading } = useAuth();
   const router = useRouter();
@@ -113,13 +113,14 @@ export default function LevelPlayPage({
   useEffect(() => {
     if (
       activeLevel &&
+      progress?.unlockedLevels &&
       progress.unlockedLevels.length > 0 &&
       !progress.unlockedLevels.includes(levelId)
     ) {
       showToast("Access Denied! Complete preceding quests to unlock.", "error");
       router.push("/levels");
     }
-  }, [levelId, activeLevel, progress.unlockedLevels, router]);
+  }, [levelId, activeLevel, progress?.unlockedLevels, router]);
 
   // 2. Set up level state on levelId load/change
   useEffect(() => {
@@ -290,7 +291,6 @@ export default function LevelPlayPage({
       currentGrid,
       activeLevel.rules,
       activeLevel.primaryObjectives,
-      activeLevel.secondaryObjectives,
       {
         hp,
         coins,
