@@ -29,12 +29,15 @@ export interface LevelRules {
   validation?: ValidationRules;
 }
 
-function validateCodeStructure(
-  code: string,
-  validation: ValidationRules,
-): string | null {
-  // Bypassed static analysis rules to give users full flexibility on how they structure their solution.
-  return null;
+export interface InitialStats {
+  hp?: number;
+  coins?: number;
+  crystals?: number;
+  keys?: number;
+  npcsRescued?: number;
+  chestsOpened?: number;
+  switchesActivated?: number;
+  hammersCount?: number;
 }
 
 export default function executeCode(
@@ -49,7 +52,7 @@ export default function executeCode(
     traps: true,
   },
   primaryObjectives: Objective[] = [],
-  secondaryObjectives: Objective[] = [],
+  initialStats?: InitialStats,
 ): ExecutionResult {
   // Enforce function-based coding style by preventing game commands from being called outside functions
   const cleanCode = code.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
@@ -70,6 +73,19 @@ export default function executeCode(
   };
   const topLevelCode = stripBlocks(cleanCode);
   const GAME_COMMANDS = [
+    "move",
+    "collect",
+    "open",
+    "use",
+    "useItem",
+    "fight",
+    "attack",
+    "push",
+    "smash",
+    "destroy",
+    "inspectAhead",
+    "isAhead",
+    "get",
     "moveRight",
     "moveLeft",
     "moveUp",
@@ -79,7 +95,6 @@ export default function executeCode(
     "unlockDoor",
     "pushRock",
     "fightSentinel",
-    "attack",
     "collectCoin",
     "collectCrystal",
     "activateSwitch",
@@ -137,14 +152,14 @@ export default function executeCode(
   const gridWidth = virtualGrid[0]?.length ?? 0;
 
   // Running stats
-  let hp = 100;
-  let coins = 0;
-  let crystals = 0;
-  let keysCollected = 0;
-  let npcsRescued = 0;
-  let chestsOpened = 0;
-  let switchesActivated = 0;
-  let hammersCount = 0;
+  let hp = initialStats?.hp ?? 100;
+  let coins = initialStats?.coins ?? 0;
+  let crystals = initialStats?.crystals ?? 0;
+  let keysCollected = initialStats?.keys ?? 0;
+  let npcsRescued = initialStats?.npcsRescued ?? 0;
+  let chestsOpened = initialStats?.chestsOpened ?? 0;
+  let switchesActivated = initialStats?.switchesActivated ?? 0;
+  let hammersCount = initialStats?.hammersCount ?? 0;
 
   // Helper to push a state frame
   const pushFrame = () => {
@@ -334,13 +349,6 @@ export default function executeCode(
       }
     }
 
-    // 3. Key (7)
-    if (tile === 7) {
-      throw new Error(
-        `Blocked by a key at [${nextX + 1}, ${nextY + 1}]! You must collect it first using collectKey().`,
-      );
-    }
-
     // 4. Door (8)
     if (tile === 8) {
       if (rules.lockedDoors) {
@@ -361,52 +369,10 @@ export default function executeCode(
       );
     }
 
-    // 6. Coin (10)
-    if (tile === 10) {
-      throw new Error(
-        `Blocked by a coin at [${nextX + 1}, ${nextY + 1}]! You must collect it first using collectCoin().`,
-      );
-    }
-
-    // 7. Chest (11)
-    if (tile === 11) {
-      throw new Error(
-        `Blocked by a treasure chest at [${nextX + 1}, ${nextY + 1}]! You must open it first using openChest().`,
-      );
-    }
-
     // 8. Gate (13)
     if (tile === 13) {
       throw new Error(
         `Blocked by a locked gate at [${nextX + 1}, ${nextY + 1}]! You must activate switches to open it.`,
-      );
-    }
-
-    // 9. NPC (14)
-    if (tile === 14) {
-      throw new Error(
-        `Blocked by an NPC at [${nextX + 1}, ${nextY + 1}]! Interact with them using rescueNPC() or talkToNPC().`,
-      );
-    }
-
-    // 10. Crystal (15)
-    if (tile === 15) {
-      throw new Error(
-        `Blocked by a crystal at [${nextX + 1}, ${nextY + 1}]! You must collect it first using collectCrystal().`,
-      );
-    }
-
-    // 11. Food (17)
-    if (tile === 17) {
-      throw new Error(
-        `Blocked by food at [${nextX + 1}, ${nextY + 1}]! You must consume it first using consumeFood().`,
-      );
-    }
-
-    // 12. Hammer (20)
-    if (tile === 20) {
-      throw new Error(
-        `Blocked by a hammer at [${nextX + 1}, ${nextY + 1}]! You must collect it first using collectHammer().`,
       );
     }
 
@@ -430,7 +396,7 @@ export default function executeCode(
   const moveDown = () => tryMove(0, 1, "moveDown");
 
   // INTERACTION COMMANDS
-  const collectKey = () => {
+  const collectKey = (): boolean => {
     const targets = [
       { dx: 0, dy: 0 },
       { dx: 1, dy: 0 },
@@ -452,13 +418,13 @@ export default function executeCode(
         virtualGrid[ky][kx] = 0;
         actions.push("collectKey");
         postActionChecks();
-        return;
+        return true;
       }
     }
-    throw new Error("No key found nearby to collect!");
+    return false;
   };
 
-  const collectCoin = () => {
+  const collectCoin = (): boolean => {
     const targets = [
       { dx: 0, dy: 0 },
       { dx: 1, dy: 0 },
@@ -480,13 +446,13 @@ export default function executeCode(
         virtualGrid[cy][cx] = 0;
         actions.push("collectCoin");
         postActionChecks();
-        return;
+        return true;
       }
     }
-    throw new Error("No coin found nearby to collect!");
+    return false;
   };
 
-  const collectCrystal = () => {
+  const collectCrystal = (): boolean => {
     const targets = [
       { dx: 0, dy: 0 },
       { dx: 1, dy: 0 },
@@ -508,13 +474,13 @@ export default function executeCode(
         virtualGrid[cy][cx] = 0;
         actions.push("collectCrystal");
         postActionChecks();
-        return;
+        return true;
       }
     }
-    throw new Error("No crystal found nearby to collect!");
+    return false;
   };
 
-  const consumeFood = () => {
+  const consumeFood = (): boolean => {
     const targets = [
       { dx: 0, dy: 0 },
       { dx: 1, dy: 0 },
@@ -536,13 +502,13 @@ export default function executeCode(
         virtualGrid[fy][fx] = 0;
         actions.push("consumeFood");
         postActionChecks();
-        return;
+        return true;
       }
     }
-    throw new Error("No food or potion found nearby to consume!");
+    return false;
   };
 
-  const activateSwitch = () => {
+  const activateSwitch = (): boolean => {
     const targets = [
       { dx: 0, dy: 0 },
       { dx: 1, dy: 0 },
@@ -582,13 +548,13 @@ export default function executeCode(
 
         actions.push("activateSwitch");
         postActionChecks();
-        return;
+        return true;
       }
     }
-    throw new Error("No switch found nearby to activate!");
+    return false;
   };
 
-  const rescueNPC = () => {
+  const rescueNPC = (): boolean => {
     const dirs = [
       { dx: 1, dy: 0 },
       { dx: -1, dy: 0 },
@@ -609,13 +575,13 @@ export default function executeCode(
         virtualGrid[ny][nx] = 0; // free NPC
         actions.push("rescueNPC");
         postActionChecks();
-        return;
+        return true;
       }
     }
-    throw new Error("No NPC found nearby to rescue!");
+    return false;
   };
 
-  const openChest = () => {
+  const openChest = (): boolean => {
     const dirs = [
       { dx: 1, dy: 0 },
       { dx: -1, dy: 0 },
@@ -637,13 +603,13 @@ export default function executeCode(
         virtualGrid[cy][cx] = 0;
         actions.push("openChest");
         postActionChecks();
-        return;
+        return true;
       }
     }
-    throw new Error("No chest found nearby to open!");
+    return false;
   };
 
-  const openDoor = (dir?: string) => {
+  const openDoor = (dir?: string): boolean => {
     let dx = 0,
       dy = 0;
     let found = false;
@@ -689,11 +655,7 @@ export default function executeCode(
     }
 
     if (!found) {
-      throw new Error(
-        dir
-          ? `No door found in direction: ${dir}`
-          : "No door found nearby to open!",
-      );
+      return false;
     }
 
     const nextX = virtualPos.x + dx;
@@ -704,12 +666,13 @@ export default function executeCode(
       virtualGrid[nextY][nextX] = 0;
       actions.push("unlockDoor");
       postActionChecks();
+      return true;
     } else {
       throw new Error("Cannot open door! You have no keys.");
     }
   };
 
-  const pushRock = (dir?: string) => {
+  const pushRock = (dir?: string): boolean => {
     let dx = 0,
       dy = 0;
     let found = false;
@@ -755,11 +718,7 @@ export default function executeCode(
     }
 
     if (!found) {
-      throw new Error(
-        dir
-          ? `No rock found in direction: ${dir}`
-          : "No rock found nearby to push!",
-      );
+      return false;
     }
 
     const nextX = virtualPos.x + dx;
@@ -785,6 +744,7 @@ export default function executeCode(
           virtualGrid[nextY][nextX] = 0;
           actions.push("pushRock");
           postActionChecks();
+          return true;
         } else {
           throw new Error("Cannot push rock! The space behind it is blocked.");
         }
@@ -798,7 +758,7 @@ export default function executeCode(
     }
   };
 
-  const fightSentinel = (dir?: string) => {
+  const fightSentinel = (dir?: string): boolean => {
     let dx = 0,
       dy = 0;
     let found = false;
@@ -844,11 +804,7 @@ export default function executeCode(
     }
 
     if (!found) {
-      throw new Error(
-        dir
-          ? `No sentinel enemy found in direction: ${dir}`
-          : "No sentinel enemy found nearby to attack!",
-      );
+      return false;
     }
 
     const nextX = virtualPos.x + dx;
@@ -857,9 +813,10 @@ export default function executeCode(
     virtualGrid[nextY][nextX] = 0; // Sentinel defeated!
     actions.push("fightSentinel");
     postActionChecks();
+    return true;
   };
 
-  const collectHammer = () => {
+  const collectHammer = (): boolean => {
     const targets = [
       { dx: 0, dy: 0 },
       { dx: 1, dy: 0 },
@@ -881,13 +838,13 @@ export default function executeCode(
         virtualGrid[hy][hx] = 0;
         actions.push("collectHammer");
         postActionChecks();
-        return;
+        return true;
       }
     }
-    throw new Error("No hammer found nearby to collect!");
+    return false;
   };
 
-  const breakRock = (dir?: string) => {
+  const breakRock = (dir?: string): boolean => {
     if (hammersCount <= 0) {
       throw new Error(
         "You cannot break the rock! You must collect a hammer first.",
@@ -938,11 +895,7 @@ export default function executeCode(
     }
 
     if (!found) {
-      throw new Error(
-        dir
-          ? `No rock found in direction: ${dir}`
-          : "No rock found nearby to break!",
-      );
+      return false;
     }
 
     const nextX = virtualPos.x + dx;
@@ -952,103 +905,231 @@ export default function executeCode(
     virtualGrid[nextY][nextX] = 0;
     actions.push("breakRock");
     postActionChecks();
+    return true;
+  };
+
+  // GENERALIZED PROGRAMMING APIs (Farmer Was Replaced style)
+  const move = (direction: string) => {
+    const dir = direction?.toLowerCase();
+    if (dir === "up" || dir === "north") return moveUp();
+    if (dir === "down" || dir === "south") return moveDown();
+    if (dir === "left" || dir === "west") return moveLeft();
+    if (dir === "right" || dir === "east") return moveRight();
+    throw new Error(
+      `Invalid direction: ${direction}. Use North, South, East, West, Up, Down, Left, or Right.`,
+    );
+  };
+
+  const collect = (itemName?: string): boolean => {
+    const item = itemName?.toLowerCase();
+    if (!item) {
+      if (collectKey()) return true;
+      if (collectCoin()) return true;
+      if (collectCrystal()) return true;
+      if (collectHammer()) return true;
+      return false;
+    }
+    if (item === "key") return collectKey();
+    if (item === "coin") return collectCoin();
+    if (item === "crystal") return collectCrystal();
+    if (item === "hammer") return collectHammer();
+    if (item === "food" || item === "potion") return consumeFood();
+    throw new Error(
+      `Unknown item to collect: ${itemName}. Try "key", "coin", "crystal", "hammer", or "food".`,
+    );
+  };
+
+  const open = (itemName: string, direction?: string): boolean => {
+    const item = itemName?.toLowerCase();
+    if (item === "door" || item === "gate") return openDoor(direction);
+    if (item === "chest") return openChest();
+    throw new Error(
+      `Unknown item to open: ${itemName}. Try "door" or "chest".`,
+    );
+  };
+
+  const use = (itemName: string): boolean => {
+    const item = itemName?.toLowerCase();
+    if (item === "food" || item === "potion") return consumeFood();
+    throw new Error(`Unknown item to use: ${itemName}. Try "food".`);
+  };
+
+  const fight = (targetName?: string, direction?: string): boolean => {
+    return fightSentinel(direction);
+  };
+
+  const push = (itemName: string, direction?: string): boolean => {
+    const item = itemName?.toLowerCase();
+    if (item === "rock" || item === "boulder") return pushRock(direction);
+    throw new Error(`Unknown item to push: ${itemName}. Try "rock".`);
+  };
+
+  const smash = (itemName: string, direction?: string): boolean => {
+    const item = itemName?.toLowerCase();
+    if (item === "rock" || item === "boulder") return breakRock(direction);
+    throw new Error(`Unknown item to smash: ${itemName}. Try "rock".`);
+  };
+
+  const inspectAhead = (direction?: string): string => {
+    const tile = getTileAhead(direction);
+    if (tile === 0) return "empty";
+    if (tile === 1) return "wall";
+    if (tile === 2) return "start";
+    if (tile === 3) return "portal";
+    if (tile === 4) return "rock";
+    if (tile === 5) return "trap";
+    if (tile === 6) return "disarmed_trap";
+    if (tile === 7) return "key";
+    if (tile === 8) return "door";
+    if (tile === 9) return "sentinel";
+    if (tile === 10) return "coin";
+    if (tile === 11) return "chest";
+    if (tile === 12) return "switch";
+    if (tile === 13) return "gate";
+    if (tile === 14) return "npc";
+    if (tile === 15) return "crystal";
+    if (tile === 17) return "food";
+    if (tile === 20) return "hammer";
+    return "unknown";
+  };
+
+  const isAhead = (itemName: string, direction?: string): boolean => {
+    const item = itemName?.toLowerCase();
+    const type = inspectAhead(direction);
+    if (item === "enemy" && type === "sentinel") return true;
+    if (item === "boulder" && type === "rock") return true;
+    return type === item;
+  };
+
+  const get = (statName: string): number => {
+    const name = statName?.toLowerCase();
+    if (name === "hp" || name === "health") return hp;
+    if (name === "coins" || name === "coin") return coins;
+    if (name === "crystals" || name === "crystal") return crystals;
+    if (name === "keys" || name === "key") return keysCollected;
+    if (name === "hammers" || name === "hammer") return hammersCount;
+    if (name === "npcs" || name === "npc") return npcsRescued;
+    if (name === "switches" || name === "switch") return switchesActivated;
+    if (name === "chests" || name === "chest") return chestsOpened;
+    throw new Error(`Unknown stat to get: ${statName}.`);
   };
 
   let executionError: string | null = null;
 
-  try {
-    const fn = new Function(
-      "moveRight",
-      "moveLeft",
-      "moveUp",
-      "moveDown",
-      "isWallAhead",
-      "isKeyAhead",
-      "isDoorAhead",
-      "isRockAhead",
-      "isSentinelAhead",
-      "isEnemyAhead",
-      "isTrapAhead",
-      "isCoinAhead",
-      "isCrystalAhead",
-      "isChestAhead",
-      "isSwitchAhead",
-      "isGateAhead",
-      "isNPCAhead",
-      "isFoodAhead",
-      "isHammerAhead",
-      "collectKey",
-      "openDoor",
-      "unlockDoor",
-      "pushRock",
-      "fightSentinel",
-      "attack",
-      "collectCoin",
-      "collectCrystal",
-      "activateSwitch",
-      "rescueNPC",
-      "talkToNPC",
-      "openChest",
-      "consumeFood",
-      "usePotion",
-      "collectHammer",
-      "breakRock",
-      "getHP",
-      "getCoins",
-      "getCrystals",
-      "getKeys",
-      "getNPCsRescued",
-      "getSwitchesActivated",
-      "getChestsOpened",
-      "getHammersCount",
-      code,
-    );
+  const sandbox = {
+    // Dynamic Stats Getters
+    get hp() {
+      return hp;
+    },
+    get coins() {
+      return coins;
+    },
+    get crystals() {
+      return crystals;
+    },
+    get keys() {
+      return keysCollected;
+    },
+    get hammers() {
+      return hammersCount;
+    },
+    get npcs() {
+      return npcsRescued;
+    },
+    get switches() {
+      return switchesActivated;
+    },
+    get chests() {
+      return chestsOpened;
+    },
 
-    fn(
-      moveRight,
-      moveLeft,
-      moveUp,
-      moveDown,
-      isWallAhead,
-      isKeyAhead,
-      isDoorAhead,
-      isRockAhead,
-      isSentinelAhead,
-      isSentinelAhead, // isEnemyAhead
-      isTrapAhead,
-      isCoinAhead,
-      isCrystalAhead,
-      isChestAhead,
-      isSwitchAhead,
-      isGateAhead,
-      isNPCAhead,
-      isFoodAhead,
-      isHammerAhead,
-      collectKey,
-      openDoor,
-      openDoor, // unlockDoor
-      pushRock,
-      fightSentinel,
-      fightSentinel, // attack
-      collectCoin,
-      collectCrystal,
-      activateSwitch,
-      rescueNPC,
-      rescueNPC, // talkToNPC
-      openChest,
-      consumeFood,
-      consumeFood, // usePotion
-      collectHammer,
-      breakRock,
-      getHP,
-      getCoins,
-      getCrystals,
-      getKeys,
-      getNPCsRescued,
-      getSwitchesActivated,
-      getChestsOpened,
-      getHammersCount,
-    );
+    // Expose all functions
+    moveRight,
+    moveLeft,
+    moveUp,
+    moveDown,
+    isWallAhead,
+    isKeyAhead,
+    isDoorAhead,
+    isRockAhead,
+    isSentinelAhead,
+    isEnemyAhead: isSentinelAhead,
+    isTrapAhead,
+    isCoinAhead,
+    isCrystalAhead,
+    isChestAhead,
+    isSwitchAhead,
+    isGateAhead,
+    isNPCAhead,
+    isFoodAhead,
+    isHammerAhead,
+    collectKey,
+    openDoor,
+    unlockDoor: openDoor,
+    pushRock,
+    fightSentinel,
+    attack: fightSentinel,
+    collectCoin,
+    collectCrystal,
+    activateSwitch,
+    rescueNPC,
+    talkToNPC: rescueNPC,
+    openChest,
+    consumeFood,
+    usePotion: consumeFood,
+    collectHammer,
+    breakRock,
+    getHP,
+    getCoins,
+    getCrystals,
+    getKeys,
+    getNPCsRescued,
+    getSwitchesActivated,
+    getChestsOpened,
+    getHammersCount,
+    move,
+    collect,
+    open,
+    use,
+    useItem: use,
+    fight,
+    push,
+    smash,
+    destroy: smash,
+    inspectAhead,
+    isAhead,
+    get,
+
+    // Constant parameters
+    North: "up",
+    South: "down",
+    East: "right",
+    West: "left",
+    Up: "up",
+    Down: "down",
+    Left: "left",
+    Right: "right",
+    Key: "key",
+    Coin: "coin",
+    Crystal: "crystal",
+    Hammer: "hammer",
+    Food: "food",
+    Potion: "food",
+    Door: "door",
+    Chest: "chest",
+    Rock: "rock",
+    Sentinel: "sentinel",
+    Enemy: "sentinel",
+    Switch: "switch",
+    Gate: "gate",
+    NPC: "npc",
+    Wall: "wall",
+    Trap: "trap",
+  };
+
+  try {
+    const fn = new Function("sandbox", `with(sandbox) { ${code} }`);
+    fn(sandbox);
   } catch (error) {
     executionError = getErrorMessage(error);
   }
@@ -1065,14 +1146,6 @@ export default function executeCode(
         executionError = err.message;
         reachedGoal = false;
       }
-    }
-  }
-
-  // If execution succeeded, run the static validation checks
-  if (!executionError && rules.validation) {
-    const valError = validateCodeStructure(code, rules.validation);
-    if (valError) {
-      executionError = valError;
     }
   }
 

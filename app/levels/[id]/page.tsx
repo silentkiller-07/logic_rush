@@ -52,6 +52,10 @@ export default function LevelPlayPage({
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [showObjectivesModal, setShowObjectivesModal] =
     useState<boolean>(false);
+  const [showDiscardModal, setShowDiscardModal] = useState<boolean>(false);
+  const [pendingNavigation, setPendingNavigation] = useState<string | null>(
+    null,
+  );
 
   // Game Stats
   const [hp, setHp] = useState<number>(100);
@@ -62,6 +66,7 @@ export default function LevelPlayPage({
   const [chestsOpened, setChestsOpened] = useState<number>(0);
   const [switchesActivated, setSwitchesActivated] = useState<number>(0);
   const [pushesCount, setPushesCount] = useState<number>(0);
+  const [hammersCount, setHammersCount] = useState<number>(0);
 
   // Modal Stats
   const [stars, setStars] = useState<number>(1);
@@ -137,8 +142,47 @@ export default function LevelPlayPage({
       setChestsOpened(0);
       setSwitchesActivated(0);
       setPushesCount(0);
+      setHammersCount(0);
     }
   }, [levelId, activeLevel]);
+
+  const isNavigatingRef = useRef(false);
+
+  // Beforeunload & Popstate warning handlers
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (isNavigatingRef.current) return;
+      e.preventDefault();
+      e.returnValue = "Are you sure you want to discard your quest progress?";
+      return e.returnValue;
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
+    // Push dummy state to capture back button
+    window.history.pushState(null, "", window.location.href);
+    const handlePopState = () => {
+      if (isNavigatingRef.current) return;
+      window.history.pushState(null, "", window.location.href);
+      setPendingNavigation("back");
+      setShowDiscardModal(true);
+    };
+    window.addEventListener("popstate", handlePopState);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, []);
+
+  const confirmDiscardAndLeave = () => {
+    isNavigatingRef.current = true;
+    setShowDiscardModal(false);
+    if (pendingNavigation === "back") {
+      router.push("/levels");
+    } else if (pendingNavigation) {
+      router.push(pendingNavigation);
+    }
+  };
 
   if (!activeLevel) {
     return (
@@ -228,35 +272,35 @@ export default function LevelPlayPage({
   const handleRun = async () => {
     if (isRunning) return;
     setIsRunning(true);
+    isRunningRef.current = true;
     setIsWin(false);
 
-    // Reset local stats
-    setHp(100);
-    setCoins(0);
-    setCrystals(0);
-    setKeysCollected(0);
-    setNpcsRescued(0);
-    setChestsOpened(0);
-    setSwitchesActivated(0);
-    setPushesCount(0);
-
-    const startPos = findLevelStart(activeLevel.grid);
-    setPosition(startPos);
-    setLiveGrid(activeLevel.grid.map((row) => [...row]));
-    await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY / 2));
+    // We do NOT reset player position or grid state. We execute starting from current state.
+    const currentPos = position;
+    const currentGrid = liveGrid.map((row) => [...row]);
 
     const linesCount = code
       .split("\n")
       .filter((line) => line.trim().length > 0).length;
 
-    // Simulate via Sandboxed Executor
+    // Simulate via Sandboxed Executor starting from current state
     const { actions, error, frames, reachedGoal } = executeCode(
       code,
-      startPos,
-      activeLevel.grid,
+      currentPos,
+      currentGrid,
       activeLevel.rules,
       activeLevel.primaryObjectives,
       activeLevel.secondaryObjectives,
+      {
+        hp,
+        coins,
+        crystals,
+        keys: keysCollected,
+        npcsRescued,
+        chestsOpened,
+        switchesActivated,
+        hammersCount,
+      },
     );
 
     if (!frames || frames.length === 0) {
@@ -279,6 +323,7 @@ export default function LevelPlayPage({
       setNpcsRescued(frame.npcsRescued);
       setChestsOpened(frame.chestsOpened);
       setSwitchesActivated(frame.switchesActivated);
+      setHammersCount(frame.hammers ?? 0);
 
       // Increment pushes locally if action was a push rock
       if (actions[i - 1] === "pushRock") {
@@ -301,7 +346,7 @@ export default function LevelPlayPage({
       const finalCoins = frames[frames.length - 1].coins;
       const finalCrystals = frames[frames.length - 1].crystals;
       const movesCount = actions.filter((a) =>
-        ["moveRight", "moveLeft", "moveUp", "moveDown"].includes(a),
+        ["moveRight", "moveLeft", "moveUp", "moveDown", "move"].includes(a),
       ).length;
 
       const starsEarned = calculateStars(
@@ -334,6 +379,7 @@ export default function LevelPlayPage({
 
   const handleReset = () => {
     setIsRunning(false);
+    isRunningRef.current = false;
     const start = findLevelStart(activeLevel.grid);
     setPosition(start);
     setLiveGrid(activeLevel.grid.map((row) => [...row]));
@@ -346,20 +392,26 @@ export default function LevelPlayPage({
     setChestsOpened(0);
     setSwitchesActivated(0);
     setPushesCount(0);
+    setHammersCount(0);
   };
 
   const handleNextLevel = () => {
     const nextId = activeLevel.id + 1;
     if (nextId <= ALL_LEVELS.length) {
+      isNavigatingRef.current = true;
       router.push(`/levels/${nextId}`);
     }
   };
 
-  const handleBackToSelector = async () => {
+  const handleBackToSelector = () => {
     setIsRunning(false);
-    setIsWin(false);
-    await fetchProgress();
-    router.push("/levels");
+    if (isWin) {
+      isNavigatingRef.current = true;
+      router.push("/levels");
+    } else {
+      setPendingNavigation("/levels");
+      setShowDiscardModal(true);
+    }
   };
 
   if (loading || !user || progressLoading) {
@@ -1128,6 +1180,56 @@ export default function LevelPlayPage({
                 className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all duration-200 cursor-pointer"
               >
                 Close Reference
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showDiscardModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
+          <div
+            className="absolute inset-0"
+            onClick={() => setShowDiscardModal(false)}
+          />
+          <div className="relative w-full max-w-md rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 md:p-8 animate-in zoom-in-95 duration-200 z-10 flex flex-col gap-5 text-center">
+            <div className="w-16 h-16 bg-rose-500/10 border border-rose-500/20 text-rose-500 rounded-full flex items-center justify-center mx-auto">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                fill="none"
+                viewBox="0 0 24 24"
+                strokeWidth={2}
+                stroke="currentColor"
+                className="w-8 h-8 animate-pulse"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+                />
+              </svg>
+            </div>
+            <div>
+              <h3 className="text-lg font-black text-slate-100 uppercase tracking-tight">
+                Discard Game Progress?
+              </h3>
+              <p className="text-xs text-slate-400 mt-2 font-medium leading-relaxed">
+                You are currently in the middle of a Quest. Leaving now will
+                discard your current live position, inventory, and stats.
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => setShowDiscardModal(false)}
+                className="flex-1 py-3 text-xs font-bold text-slate-400 hover:text-slate-200 bg-slate-950/80 border border-slate-850 hover:border-slate-800 rounded-xl transition-all cursor-pointer"
+              >
+                Cancel & Stay
+              </button>
+              <button
+                onClick={confirmDiscardAndLeave}
+                className="flex-1 py-3 text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 rounded-xl transition-all cursor-pointer shadow-lg shadow-rose-900/20"
+              >
+                Discard & Leave
               </button>
             </div>
           </div>

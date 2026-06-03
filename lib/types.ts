@@ -17,7 +17,14 @@ export type Command =
   | "openChest"
   | "consumeFood"
   | "collectHammer"
-  | "breakRock";
+  | "breakRock"
+  | "move"
+  | "collect"
+  | "open"
+  | "use"
+  | "fight"
+  | "push"
+  | "smash";
 
 export interface Objective {
   type: "collect_keys" | "collect_coins" | "collect_crystals" | "defeat_enemies" | "push_rocks" | "rescue_npcs" | "activate_switches" | "open_chests";
