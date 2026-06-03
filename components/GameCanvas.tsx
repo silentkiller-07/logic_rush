@@ -369,6 +369,29 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
             ctx.fillStyle = "#cbd5e1";
             ctx.fillRect(px + TILE_SIZE / 2 - 3, py + 14, 6, 8);
             ctx.shadowBlur = 0;
+          } else if (tile === 20) {
+            // Hammer (Tool to break stone obstacles)
+            ctx.shadowBlur = 10;
+            ctx.shadowColor = "#e2e8f0";
+
+            ctx.strokeStyle = "#cbd5e1";
+            ctx.fillStyle = "#94a3b8";
+            ctx.lineWidth = 2.5;
+
+            // Handle
+            ctx.beginPath();
+            ctx.moveTo(px + 14, py + 36);
+            ctx.lineTo(px + 30, py + 20);
+            ctx.stroke();
+
+            // Hammer Head
+            ctx.fillStyle = "#f1f5f9";
+            ctx.beginPath();
+            ctx.roundRect(px + 24, py + 12, 14, 10, 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.shadowBlur = 0;
           }
         }
       }
@@ -408,12 +431,12 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
   }, [position, grid, gridHeight, gridWidth]);
 
   return (
-    <div className="p-2 sm:p-4 bg-slate-900/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-2xl flex items-center justify-center overflow-auto max-w-full">
+    <div className="w-full h-full max-w-full max-h-full p-2 bg-slate-900/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-2xl flex items-center justify-center overflow-hidden">
       <canvas
         ref={canvasRef}
         width={gridWidth * TILE_SIZE}
         height={gridHeight * TILE_SIZE}
-        className="rounded-xl shadow-inner bg-slate-950 transition-all"
+        className="max-w-full max-h-[70vh] lg:max-h-[75vh] w-auto h-auto object-contain rounded-xl shadow-inner bg-slate-950 transition-all"
       />
     </div>
   );

@@ -36,7 +36,11 @@ const ALL_COMMANDS = [
   { name: "isFoodAhead()", desc: "Check food ahead" },
   { name: "getHP()", desc: "Get health (0-100)" },
   { name: "getCoinsCount()", desc: "Get coins count" },
-  { name: "getKeysCount()", desc: "Get keys count" }
+  { name: "getKeysCount()", desc: "Get keys count" },
+  { name: "collectHammer()", desc: "Collect hammer" },
+  { name: "breakRock()", desc: "Smash adjacent rock" },
+  { name: "isHammerAhead()", desc: "Check hammer ahead" },
+  { name: "getHammersCount()", desc: "Get hammers count" }
 ];
 
 export default function CodeEditor({

@@ -15,7 +15,9 @@ export type Command =
   | "activateSwitch"
   | "rescueNPC"
   | "openChest"
-  | "consumeFood";
+  | "consumeFood"
+  | "collectHammer"
+  | "breakRock";
 
 export interface Objective {
   type: "collect_keys" | "collect_coins" | "collect_crystals" | "defeat_enemies" | "push_rocks" | "rescue_npcs" | "activate_switches" | "open_chests";
@@ -41,4 +43,5 @@ export interface ExecutionFrame {
   npcsRescued: number;
   chestsOpened: number;
   switchesActivated: number;
+  hammers?: number;
 }

@@ -46,16 +46,16 @@ export const level007: Level = {
   id: 7,
   category: "medium",
   name: "Echoing Caves",
-  description: "Giant boulders block the cavern exits. Write a conditional statement 'if (isRockAhead()) { pushRock(); }' to automate boulder clearing.",
+  description: "Giant boulders block the cavern exits. Push the first boulder, then navigate to find the stone-shattering Hammer tool to smash the unpushable boulders blockading your way.",
   grid: [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 2, 0, 0, 4, 0, 0, 0, 1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 10, 1, 1],
-    [1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1],
-    [1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 4, 1, 1, 1],
+    [1, 2, 0, 0, 4, 0, 0, 0, 1, 1, 1, 1, 20, 1], // Hammer (20) placed in the upper chamber
+    [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1],
+    [1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 10, 0, 1],
+    [1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1], // Path opened to Col 11 & 12
+    [1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 4, 1, 1, 1], // Unpushable rock 1
     [1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1],
-    [1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1],
+    [1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1], // Unpushable rock 2
     [1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1],
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1],
@@ -64,7 +64,7 @@ export const level007: Level = {
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   ],
   primaryObjectives: [
-    { type: "push_rocks", target: 3, description: "Push all 3 blocking rocks out of the corridors." },
+    { type: "push_rocks", target: 1, description: "Push the first blocking boulder to navigate forward." },
   ],
   secondaryObjectives: [
     { type: "collect_coins", target: 1, description: "Retrieve the gold coin hidden in the upper crevice." },

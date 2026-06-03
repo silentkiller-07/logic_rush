@@ -22,5 +22,6 @@ export const GRID_SIZE = 10;
     15 - Crystal (Resource to collect)
     16 - Checkpoint (Saves state / target marker)
     17 - Food/Potion (Healing resource)
+    20 - Hammer (Breaks unpushable rocks)
   */
 }
