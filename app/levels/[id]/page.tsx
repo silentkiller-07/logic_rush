@@ -590,7 +590,13 @@ export default function LevelPlayPage({
         {/* RIGHT COLUMN: Code Editor Panel */}
         <div className="w-full lg:w-1/2 flex flex-col min-h-0 bg-slate-900/20 p-6 space-y-4">
           <div className="grow min-h-0">
-            <CodeEditor code={code} onChange={setCode} disabled={isRunning} />
+            <CodeEditor
+              code={code}
+              onChange={setCode}
+              disabled={isRunning}
+              activeLevel={activeLevel}
+              getObjectiveProgress={getObjectiveProgress}
+            />
           </div>
           <div className="shrink-0">
             <Controls
@@ -1097,7 +1103,7 @@ export default function LevelPlayPage({
                       </tr>
                       <tr>
                         <td className="p-3 font-mono text-emerald-400">
-                          getCoinsCount()
+                          getCoins()
                         </td>
                         <td className="p-3">
                           Returns the number of gold coins currently collected.
@@ -1105,7 +1111,7 @@ export default function LevelPlayPage({
                       </tr>
                       <tr>
                         <td className="p-3 font-mono text-emerald-400">
-                          getKeysCount()
+                          getKeys()
                         </td>
                         <td className="p-3">
                           Returns the number of keys currently in inventory.
