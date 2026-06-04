@@ -48,6 +48,23 @@ export default function LevelPlayPage({
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isWin, setIsWin] = useState<boolean>(false);
 
+  // Checkpoint System
+  interface CheckpointSnapshot {
+    position: Position;
+    grid: number[][];
+    hp: number;
+    coins: number;
+    crystals: number;
+    keys: number;
+    chestsOpened: number;
+    switchesActivated: number;
+    pushesCount: number;
+    hammersCount: number;
+  }
+  const [activeCheckpoint, setActiveCheckpoint] = useState<CheckpointSnapshot | null>(null);
+  const [checkpointNotif, setCheckpointNotif] = useState<boolean>(false);
+  const checkpointNotifTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   // Modals
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
   const [showObjectivesModal, setShowObjectivesModal] =
@@ -132,6 +149,7 @@ export default function LevelPlayPage({
       );
       setIsWin(false);
       setIsRunning(false);
+      setActiveCheckpoint(null);
 
       // Reset stats
       setHp(100);
@@ -266,35 +284,90 @@ export default function LevelPlayPage({
     }
   };
 
+  // Helper: show checkpoint notification briefly
+  const triggerCheckpointNotif = () => {
+    setCheckpointNotif(true);
+    if (checkpointNotifTimerRef.current) clearTimeout(checkpointNotifTimerRef.current);
+    checkpointNotifTimerRef.current = setTimeout(() => setCheckpointNotif(false), 2500);
+  };
+
+  // Helper: restore state to a checkpoint snapshot
+  const restoreCheckpoint = (cp: CheckpointSnapshot) => {
+    setPosition(cp.position);
+    setLiveGrid(cp.grid.map((row) => [...row]));
+    setHp(cp.hp);
+    setCoins(cp.coins);
+    setCrystals(cp.crystals);
+    setKeysCollected(cp.keys);
+    setChestsOpened(cp.chestsOpened);
+    setSwitchesActivated(cp.switchesActivated);
+    setPushesCount(cp.pushesCount);
+    setHammersCount(cp.hammersCount);
+  };
+
   const handleRun = async () => {
     if (isRunning) return;
     setIsRunning(true);
     isRunningRef.current = true;
     setIsWin(false);
 
-    // We do NOT reset player position or grid state. We execute starting from current state.
-    const currentPos = position;
-    const currentGrid = liveGrid.map((row) => [...row]);
+    // If a checkpoint is active, restart from it; otherwise use current position/grid
+    let startPos: Position;
+    let startGrid: number[][];
+    let startHp: number;
+    let startCoins: number;
+    let startCrystals: number;
+    let startKeys: number;
+    let startChestsOpened: number;
+    let startSwitchesActivated: number;
+    let startPushesCount: number;
+    let startHammersCount: number;
+
+    if (activeCheckpoint) {
+      startPos = activeCheckpoint.position;
+      startGrid = activeCheckpoint.grid.map((row) => [...row]);
+      startHp = activeCheckpoint.hp;
+      startCoins = activeCheckpoint.coins;
+      startCrystals = activeCheckpoint.crystals;
+      startKeys = activeCheckpoint.keys;
+      startChestsOpened = activeCheckpoint.chestsOpened;
+      startSwitchesActivated = activeCheckpoint.switchesActivated;
+      startPushesCount = activeCheckpoint.pushesCount;
+      startHammersCount = activeCheckpoint.hammersCount;
+      // Restore visual state to checkpoint before animating
+      restoreCheckpoint(activeCheckpoint);
+    } else {
+      startPos = position;
+      startGrid = liveGrid.map((row) => [...row]);
+      startHp = hp;
+      startCoins = coins;
+      startCrystals = crystals;
+      startKeys = keysCollected;
+      startChestsOpened = chestsOpened;
+      startSwitchesActivated = switchesActivated;
+      startPushesCount = pushesCount;
+      startHammersCount = hammersCount;
+    }
 
     const linesCount = code
       .split("\n")
       .filter((line) => line.trim().length > 0).length;
 
-    // Simulate via Sandboxed Executor starting from current state
+    // Simulate via Sandboxed Executor starting from checkpoint or current state
     const { actions, error, frames, reachedGoal } = executeCode(
       code,
-      currentPos,
-      currentGrid,
+      startPos,
+      startGrid,
       activeLevel.rules,
       activeLevel.primaryObjectives,
       {
-        hp,
-        coins,
-        crystals,
-        keys: keysCollected,
-        chestsOpened,
-        switchesActivated,
-        hammersCount,
+        hp: startHp,
+        coins: startCoins,
+        crystals: startCrystals,
+        keys: startKeys,
+        chestsOpened: startChestsOpened,
+        switchesActivated: startSwitchesActivated,
+        hammersCount: startHammersCount,
       },
     );
 
@@ -304,24 +377,63 @@ export default function LevelPlayPage({
       return;
     }
 
+    // Track pushes delta (start from checkpoint pushes)
+    let localPushes = startPushesCount;
+
     // Playback loop for animation
     for (let i = 1; i < frames.length; i++) {
       if (!isRunningRef.current) break;
 
       const frame = frames[i];
-      setPosition(frame.position);
-      setLiveGrid(frame.grid);
-      setHp(frame.hp);
-      setCoins(frame.coins);
-      setCrystals(frame.crystals);
-      setKeysCollected(frame.keys);
-      setChestsOpened(frame.chestsOpened);
-      setSwitchesActivated(frame.switchesActivated);
-      setHammersCount(frame.hammers ?? 0);
+
+      // Detect checkpoint activation: player stepped onto tile 15
+      const prevFrame = frames[i - 1];
+      const prevTileAtNewPos = prevFrame.grid[frame.position.y]?.[frame.position.x];
+      if (prevTileAtNewPos === 15) {
+        // Player reached a checkpoint tile — activate it
+        const activatedGrid = frame.grid.map((row) => [...row]);
+        activatedGrid[frame.position.y][frame.position.x] = 20; // Activated checkpoint visual
+
+        const newCheckpoint: CheckpointSnapshot = {
+          position: { ...frame.position },
+          grid: activatedGrid.map((row) => [...row]),
+          hp: frame.hp,
+          coins: frame.coins,
+          crystals: frame.crystals,
+          keys: frame.keys,
+          chestsOpened: frame.chestsOpened,
+          switchesActivated: frame.switchesActivated,
+          pushesCount: localPushes,
+          hammersCount: frame.hammers ?? 0,
+        };
+        setActiveCheckpoint(newCheckpoint);
+        triggerCheckpointNotif();
+
+        setPosition(frame.position);
+        setLiveGrid(activatedGrid);
+        setHp(frame.hp);
+        setCoins(frame.coins);
+        setCrystals(frame.crystals);
+        setKeysCollected(frame.keys);
+        setChestsOpened(frame.chestsOpened);
+        setSwitchesActivated(frame.switchesActivated);
+        setHammersCount(frame.hammers ?? 0);
+      } else {
+        setPosition(frame.position);
+        setLiveGrid(frame.grid);
+        setHp(frame.hp);
+        setCoins(frame.coins);
+        setCrystals(frame.crystals);
+        setKeysCollected(frame.keys);
+        setChestsOpened(frame.chestsOpened);
+        setSwitchesActivated(frame.switchesActivated);
+        setHammersCount(frame.hammers ?? 0);
+      }
 
       // Increment pushes locally if action was a push rock
       if (actions[i - 1] === "pushRock") {
-        setPushesCount((p) => p + 1);
+        localPushes += 1;
+        setPushesCount(localPushes);
       }
 
       await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY));
@@ -334,6 +446,23 @@ export default function LevelPlayPage({
 
     if (error) {
       showToast(error, "error");
+      // On failure: return player to the latest checkpoint (or level start)
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      if (activeCheckpoint) {
+        restoreCheckpoint(activeCheckpoint);
+      } else {
+        const start = findLevelStart(activeLevel.grid);
+        setPosition(start);
+        setLiveGrid(activeLevel.grid.map((row) => [...row]));
+        setHp(100);
+        setCoins(0);
+        setCrystals(0);
+        setKeysCollected(0);
+        setChestsOpened(0);
+        setSwitchesActivated(0);
+        setPushesCount(0);
+        setHammersCount(0);
+      }
     } else if (reachedGoal) {
       // Calculate achievements and stars
       const finalHP = frames[frames.length - 1].hp;
@@ -374,6 +503,8 @@ export default function LevelPlayPage({
   const handleReset = () => {
     setIsRunning(false);
     isRunningRef.current = false;
+    // Full reset: clear checkpoint and return to level start
+    setActiveCheckpoint(null);
     const start = findLevelStart(activeLevel.grid);
     setPosition(start);
     setLiveGrid(activeLevel.grid.map((row) => [...row]));
@@ -602,6 +733,17 @@ export default function LevelPlayPage({
               🪨 {pushesCount}
             </span>
           </div>
+          {/* Checkpoint Status */}
+          {activeCheckpoint && (
+            <div className="flex items-center gap-1.5 bg-emerald-500/10 px-2.5 py-1 rounded-lg border border-emerald-500/30">
+              <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
+                Checkpoint:
+              </span>
+              <span className="font-extrabold text-emerald-400">
+                🚩 Active
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
@@ -609,9 +751,22 @@ export default function LevelPlayPage({
       <div className="grow flex flex-col lg:flex-row min-h-0 overflow-hidden">
         {/* LEFT COLUMN: Map Panel (Full Width and Height) */}
         <div className="w-full lg:w-1/2 flex flex-col min-h-0 bg-slate-950 border-r border-slate-900 p-6">
-          {/* Game Map Box */}
-          <div className="flex-1 flex items-center justify-center min-h-[350px] lg:min-h-0 bg-slate-950">
+        {/* Game Map Box */}
+          <div className="flex-1 flex items-center justify-center min-h-[350px] lg:min-h-0 bg-slate-950 relative">
             <GameCanvas position={position} grid={liveGrid} />
+
+            {/* Checkpoint Activated Notification */}
+            {checkpointNotif && (
+              <div
+                className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500/90 backdrop-blur-sm border border-emerald-400/60 shadow-2xl shadow-emerald-500/30 animate-in slide-in-from-top duration-300"
+              >
+                <span className="text-lg">🚩</span>
+                <div>
+                  <p className="text-xs font-black text-white tracking-wide">CHECKPOINT ACTIVATED</p>
+                  <p className="text-[10px] text-emerald-100/80 font-medium">You&apos;ll respawn here on next Run</p>
+                </div>
+              </div>
+            )}
           </div>
         </div>
 

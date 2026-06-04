@@ -341,7 +341,7 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
             ctx.stroke();
             ctx.shadowBlur = 0;
           } else if (tile === 15) {
-            // Checkpoint (Small flags)
+            // Checkpoint (Inactive - Red flag)
             ctx.strokeStyle = "#94a3b8";
             ctx.lineWidth = 2.5;
             ctx.beginPath();
@@ -356,6 +356,33 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
             ctx.lineTo(px + 16, py + 20);
             ctx.closePath();
             ctx.fill();
+          } else if (tile === 20) {
+            // Checkpoint (Activated - Glowing green flag)
+            ctx.shadowBlur = 12;
+            ctx.shadowColor = "#22c55e";
+
+            ctx.strokeStyle = "#4ade80";
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.moveTo(px + 16, py + TILE_SIZE - 8);
+            ctx.lineTo(px + 16, py + 8);
+            ctx.stroke();
+
+            ctx.fillStyle = "#22c55e"; // Green flag
+            ctx.beginPath();
+            ctx.moveTo(px + 16, py + 8);
+            ctx.lineTo(px + 36, py + 14);
+            ctx.lineTo(px + 16, py + 20);
+            ctx.closePath();
+            ctx.fill();
+
+            // Glow pulse ring
+            ctx.strokeStyle = "rgba(34, 197, 94, 0.3)";
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE / 2 - 4, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.shadowBlur = 0;
           } else if (tile === 16) {
             // Hammer (Tool to break stone obstacles)
             ctx.shadowBlur = 10;
