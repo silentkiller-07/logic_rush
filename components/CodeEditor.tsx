@@ -28,9 +28,7 @@ const ALL_COMMANDS = [
   { name: "collectCoin()", desc: "Collect coin" },
   { name: "openChest()", desc: "Open chest" },
   { name: "activateSwitch()", desc: "Trigger switch" },
-  { name: "rescueNPC()", desc: "Rescue NPC" },
   { name: "collectCrystal()", desc: "Harvest crystal" },
-  { name: "consumeFood()", desc: "Consume food (+30 HP)" },
   { name: "pushRock()", desc: "Push rock" },
   { name: "isWallAhead()", desc: "Check wall ahead" },
   { name: "isTrapAhead()", desc: "Check trap ahead" },
@@ -40,9 +38,7 @@ const ALL_COMMANDS = [
   { name: "isRockAhead()", desc: "Check rock ahead" },
   { name: "isChestAhead()", desc: "Check chest ahead" },
   { name: "isSwitchAhead()", desc: "Check switch ahead" },
-  { name: "isNPCAhead()", desc: "Check NPC ahead" },
   { name: "isCrystalAhead()", desc: "Check crystal ahead" },
-  { name: "isFoodAhead()", desc: "Check food ahead" },
   { name: "getHP()", desc: "Get health (0-100)" },
   { name: "getCoins()", desc: "Get coins count" },
   { name: "getKeys()", desc: "Get keys count" },
@@ -76,12 +72,6 @@ const SNIPPETS = [
     label: "if (isWallAhead()) { ... } else { ... }",
     desc: "Branching path wall check",
     code: "if (isWallAhead()) {\n  \n} else {\n  moveRight();\n}"
-  },
-  {
-    trigger: "if",
-    label: "if (getHP() < 50 && isFoodAhead()) { consumeFood(); }",
-    desc: "Eat food when HP falls below 50",
-    code: "if (getHP() < 50 && isFoodAhead()) {\n  consumeFood();\n}"
   },
   {
     trigger: "for",
@@ -121,9 +111,7 @@ const COMMAND_GROUPS = [
       { name: "collectCoin()", desc: "Collects adjacent gold coin." },
       { name: "openChest()", desc: "Opens adjacent treasure chest (+10 Gold)." },
       { name: "activateSwitch()", desc: "Toggles adjacent or current switch." },
-      { name: "rescueNPC()", desc: "Rescues adjacent NPC / wizard." },
-      { name: "collectCrystal()", desc: "Harvests adjacent crystal fragment." },
-      { name: "consumeFood()", desc: "Eats adjacent food / potion (+30 HP)." }
+      { name: "collectCrystal()", desc: "Harvests adjacent crystal fragment." }
     ]
   },
   {
@@ -138,9 +126,7 @@ const COMMAND_GROUPS = [
       { name: "isRockAhead()", desc: "Checks if a rock is ahead." },
       { name: "isChestAhead()", desc: "Checks if a chest is ahead." },
       { name: "isSwitchAhead()", desc: "Checks if a switch plate is ahead." },
-      { name: "isNPCAhead()", desc: "Checks if an NPC is ahead." },
       { name: "isCrystalAhead()", desc: "Checks if a crystal is ahead." },
-      { name: "isFoodAhead()", desc: "Checks if healing food is ahead." },
       { name: "isHammerAhead()", desc: "Checks if a hammer is ahead." }
     ]
   },

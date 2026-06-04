@@ -49,13 +49,13 @@ export const level007: Level = {
   description: "Giant boulders block the cavern exits. Push the first boulder, then navigate to find the stone-shattering Hammer tool to smash the unpushable boulders blockading your way.",
   grid: [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 2, 0, 0, 4, 0, 0, 0, 1, 1, 1, 1, 20, 1], // Hammer (20) placed in the upper chamber
+    [1, 2, 0, 0, 4, 0, 0, 0, 1, 1, 1, 1, 16, 1], // Hammer (16) placed in the upper chamber
     [1, 1, 1, 1, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1],
     [1, 1, 1, 1, 0, 1, 1, 0, 0, 0, 0, 10, 0, 1],
-    [1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1], // Path opened to Col 11 & 12
-    [1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 4, 1, 1, 1], // Unpushable rock 1
+    [1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 0, 0, 0, 1],
+    [1, 0, 0, 0, 0, 1, 1, 1, 1, 1, 4, 1, 1, 1],
     [1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1],
-    [1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1], // Unpushable rock 2
+    [1, 4, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1],
     [1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1],
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1],
@@ -130,7 +130,7 @@ export const level009: Level = {
   id: 9,
   category: "medium",
   name: "River of Riches",
-  description: "A path of spiked traps. You MUST check your health using getHP() inside a conditional statement to dynamically navigate or consume healing food.",
+  description: "A path of spiked traps. You MUST check your health using getHP() inside a conditional statement to dynamically navigate and survive.",
   grid: [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
@@ -141,7 +141,7 @@ export const level009: Level = {
     [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1],
@@ -160,7 +160,6 @@ export const level009: Level = {
     enemies: false,
     traps: true,
     coins: true,
-    food: true,
     validation: {
       requireConditional: true,
       requireSensor: true,
@@ -191,7 +190,7 @@ export const level010: Level = {
   ],
   primaryObjectives: [
     { type: "defeat_enemies", target: 2, description: "Defeat both sentinel gatekeepers." },
-    { type: "rescue_npcs", target: 1, description: "Rescue the trapped villager NPC." },
+    { type: "collect_crystals", target: 1, description: "Harvest the hidden crystal fragment." },
   ],
   secondaryObjectives: [
     { type: "collect_keys", target: 1, description: "Unlock the library door using the key." },
@@ -202,7 +201,7 @@ export const level010: Level = {
     lockedDoors: true,
     enemies: true,
     traps: false,
-    npcs: true,
+    crystals: true,
     validation: {
       requireConditional: true,
       requireSensor: true,

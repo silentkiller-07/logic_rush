@@ -13,9 +13,7 @@ export type Command =
   | "collectCoin"
   | "collectCrystal"
   | "activateSwitch"
-  | "rescueNPC"
   | "openChest"
-  | "consumeFood"
   | "collectHammer"
   | "breakRock"
   | "move"
@@ -27,7 +25,7 @@ export type Command =
   | "smash";
 
 export interface Objective {
-  type: "collect_keys" | "collect_coins" | "collect_crystals" | "defeat_enemies" | "push_rocks" | "rescue_npcs" | "activate_switches" | "open_chests";
+  type: "collect_keys" | "collect_coins" | "collect_crystals" | "defeat_enemies" | "push_rocks" | "activate_switches" | "open_chests";
   target: number;
   description: string;
 }
@@ -47,7 +45,6 @@ export interface ExecutionFrame {
   coins: number;
   crystals: number;
   keys: number;
-  npcsRescued: number;
   chestsOpened: number;
   switchesActivated: number;
   hammers?: number;

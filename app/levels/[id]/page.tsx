@@ -62,7 +62,6 @@ export default function LevelPlayPage({
   const [coins, setCoins] = useState<number>(0);
   const [crystals, setCrystals] = useState<number>(0);
   const [keysCollected, setKeysCollected] = useState<number>(0);
-  const [npcsRescued, setNpcsRescued] = useState<number>(0);
   const [chestsOpened, setChestsOpened] = useState<number>(0);
   const [switchesActivated, setSwitchesActivated] = useState<number>(0);
   const [pushesCount, setPushesCount] = useState<number>(0);
@@ -139,7 +138,6 @@ export default function LevelPlayPage({
       setCoins(0);
       setCrystals(0);
       setKeysCollected(0);
-      setNpcsRescued(0);
       setChestsOpened(0);
       setSwitchesActivated(0);
       setPushesCount(0);
@@ -259,8 +257,6 @@ export default function LevelPlayPage({
       }
       case "push_rocks":
         return pushesCount;
-      case "rescue_npcs":
-        return npcsRescued;
       case "activate_switches":
         return switchesActivated;
       case "open_chests":
@@ -296,7 +292,6 @@ export default function LevelPlayPage({
         coins,
         crystals,
         keys: keysCollected,
-        npcsRescued,
         chestsOpened,
         switchesActivated,
         hammersCount,
@@ -320,7 +315,6 @@ export default function LevelPlayPage({
       setCoins(frame.coins);
       setCrystals(frame.crystals);
       setKeysCollected(frame.keys);
-      setNpcsRescued(frame.npcsRescued);
       setChestsOpened(frame.chestsOpened);
       setSwitchesActivated(frame.switchesActivated);
       setHammersCount(frame.hammers ?? 0);
@@ -388,7 +382,6 @@ export default function LevelPlayPage({
     setCoins(0);
     setCrystals(0);
     setKeysCollected(0);
-    setNpcsRescued(0);
     setChestsOpened(0);
     setSwitchesActivated(0);
     setPushesCount(0);
@@ -581,14 +574,7 @@ export default function LevelPlayPage({
 
         {/* Quest Interactions */}
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-1.5 bg-slate-900/40 px-2.5 py-1 rounded-lg border border-slate-900">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-              Rescued:
-            </span>
-            <span className="font-extrabold text-emerald-450">
-              🧙‍♂️ {npcsRescued}
-            </span>
-          </div>
+
 
           <div className="flex items-center gap-1.5 bg-slate-900/40 px-2.5 py-1 rounded-lg border border-slate-900">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
@@ -956,27 +942,10 @@ export default function LevelPlayPage({
                       </tr>
                       <tr>
                         <td className="p-3 font-mono text-emerald-400">
-                          rescueNPC()
-                        </td>
-                        <td className="p-3">
-                          Rescues a trapped friendly wizard/NPC in proximity.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
                           collectCrystal()
                         </td>
                         <td className="p-3">
                           Harvests an adjacent cyan crystal fragment.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          consumeFood()
-                        </td>
-                        <td className="p-3">
-                          Consumes adjacent food/potion to restore 30 Health
-                          Points (HP).
                         </td>
                       </tr>
                       <tr>
@@ -1088,23 +1057,9 @@ export default function LevelPlayPage({
                       </tr>
                       <tr>
                         <td className="p-3 font-mono text-emerald-400">
-                          isNPCAhead()
-                        </td>
-                        <td className="p-3">An NPC is ahead.</td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
                           isCrystalAhead()
                         </td>
                         <td className="p-3">A crystal fragment is ahead.</td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isFoodAhead()
-                        </td>
-                        <td className="p-3">
-                          A healing food/potion flask is ahead.
-                        </td>
                       </tr>
                       <tr>
                         <td className="p-3 font-mono text-emerald-400">

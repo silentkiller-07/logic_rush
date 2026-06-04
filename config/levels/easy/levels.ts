@@ -158,7 +158,7 @@ export const level005: Level = {
     [1, 0, 0, 0, 1, 1, 1, 1, 0, 1, 1, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1],
     [1, 0, 0, 0, 5, 0, 0, 0, 0, 1, 1, 1],
-    [1, 17, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1],
+    [1, 10, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   ],
   primaryObjectives: [
@@ -173,7 +173,6 @@ export const level005: Level = {
     lockedDoors: false,
     enemies: false,
     traps: true,
-    food: true,
     validation: {
       requireConditional: true,
       requireSensor: true,

@@ -24,8 +24,6 @@ export interface LevelRules {
   crystals?: boolean;
   switches?: boolean;
   chests?: boolean;
-  npcs?: boolean;
-  food?: boolean;
   validation?: ValidationRules;
 }
 
@@ -34,7 +32,6 @@ export interface InitialStats {
   coins?: number;
   crystals?: number;
   keys?: number;
-  npcsRescued?: number;
   chestsOpened?: number;
   switchesActivated?: number;
   hammersCount?: number;
@@ -54,94 +51,6 @@ export default function executeCode(
   primaryObjectives: Objective[] = [],
   initialStats?: InitialStats,
 ): ExecutionResult {
-  // Enforce function-based coding style by preventing game commands from being called outside functions
-  const cleanCode = code.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
-  const stripBlocks = (src: string) => {
-    let result = "";
-    let depth = 0;
-    for (let i = 0; i < src.length; i++) {
-      const char = src[i];
-      if (char === "{") {
-        depth++;
-      } else if (char === "}") {
-        depth--;
-      } else if (depth === 0) {
-        result += char;
-      }
-    }
-    return result;
-  };
-  const topLevelCode = stripBlocks(cleanCode);
-  const GAME_COMMANDS = [
-    "move",
-    "collect",
-    "open",
-    "use",
-    "useItem",
-    "fight",
-    "attack",
-    "push",
-    "smash",
-    "destroy",
-    "inspectAhead",
-    "isAhead",
-    "get",
-    "moveRight",
-    "moveLeft",
-    "moveUp",
-    "moveDown",
-    "collectKey",
-    "openDoor",
-    "unlockDoor",
-    "pushRock",
-    "fightSentinel",
-    "collectCoin",
-    "collectCrystal",
-    "activateSwitch",
-    "rescueNPC",
-    "talkToNPC",
-    "openChest",
-    "consumeFood",
-    "usePotion",
-    "isWallAhead",
-    "isKeyAhead",
-    "isDoorAhead",
-    "isRockAhead",
-    "isSentinelAhead",
-    "isEnemyAhead",
-    "isTrapAhead",
-    "isCoinAhead",
-    "isChestAhead",
-    "isSwitchAhead",
-    "isGateAhead",
-    "isNPCAhead",
-    "isCrystalAhead",
-    "isFoodAhead",
-    "getHP",
-    "getCoins",
-    "getCrystals",
-    "getKeys",
-    "getNPCsRescued",
-    "getSwitchesActivated",
-    "getChestsOpened",
-    "collectHammer",
-    "breakRock",
-    "isHammerAhead",
-    "getHammersCount",
-  ];
-  const forbiddenCommandsInTopLevel = GAME_COMMANDS.filter((cmd) =>
-    new RegExp(`\\b${cmd}\\b`).test(topLevelCode),
-  );
-
-  if (forbiddenCommandsInTopLevel.length > 0) {
-    return {
-      actions: [],
-      error: `Syntax Error: Game command '${forbiddenCommandsInTopLevel[0]}()' cannot be called outside of a function declaration. Please wrap your gameplay commands inside a function block, for example:\n\nfunction solveQuest() {\n  ${forbiddenCommandsInTopLevel[0]}();\n}\nsolveQuest();`,
-      frames: [],
-      reachedGoal: false,
-    };
-  }
-
   const actions: Command[] = [];
   const frames: ExecutionFrame[] = [];
 
@@ -156,7 +65,6 @@ export default function executeCode(
   let coins = initialStats?.coins ?? 0;
   let crystals = initialStats?.crystals ?? 0;
   let keysCollected = initialStats?.keys ?? 0;
-  let npcsRescued = initialStats?.npcsRescued ?? 0;
   let chestsOpened = initialStats?.chestsOpened ?? 0;
   let switchesActivated = initialStats?.switchesActivated ?? 0;
   let hammersCount = initialStats?.hammersCount ?? 0;
@@ -170,7 +78,6 @@ export default function executeCode(
       coins,
       crystals,
       keys: keysCollected,
-      npcsRescued,
       chestsOpened,
       switchesActivated,
       hammers: hammersCount,
@@ -211,17 +118,14 @@ export default function executeCode(
   const isChestAhead = (dir?: string) => getTileAhead(dir) === 11;
   const isSwitchAhead = (dir?: string) => getTileAhead(dir) === 12;
   const isGateAhead = (dir?: string) => getTileAhead(dir) === 13;
-  const isNPCAhead = (dir?: string) => getTileAhead(dir) === 14;
-  const isCrystalAhead = (dir?: string) => getTileAhead(dir) === 15;
-  const isFoodAhead = (dir?: string) => getTileAhead(dir) === 17;
-  const isHammerAhead = (dir?: string) => getTileAhead(dir) === 20;
+  const isCrystalAhead = (dir?: string) => getTileAhead(dir) === 14;
+  const isHammerAhead = (dir?: string) => getTileAhead(dir) === 16;
 
   // GETTERS FOR PLAYER CODE DECISION MAKING
   const getHP = () => hp;
   const getCoins = () => coins;
   const getCrystals = () => crystals;
   const getKeys = () => keysCollected;
-  const getNPCsRescued = () => npcsRescued;
   const getSwitchesActivated = () => switchesActivated;
   const getChestsOpened = () => chestsOpened;
   const getHammersCount = () => hammersCount;
@@ -248,8 +152,6 @@ export default function executeCode(
       case "push_rocks": {
         return actions.filter((a) => a === "pushRock").length;
       }
-      case "rescue_npcs":
-        return npcsRescued;
       case "activate_switches":
         return switchesActivated;
       case "open_chests":
@@ -468,7 +370,7 @@ export default function executeCode(
         cx < gridWidth &&
         cy >= 0 &&
         cy < gridHeight &&
-        virtualGrid[cy][cx] === 15
+        virtualGrid[cy][cx] === 14
       ) {
         crystals += 1;
         virtualGrid[cy][cx] = 0;
@@ -480,33 +382,7 @@ export default function executeCode(
     return false;
   };
 
-  const consumeFood = (): boolean => {
-    const targets = [
-      { dx: 0, dy: 0 },
-      { dx: 1, dy: 0 },
-      { dx: -1, dy: 0 },
-      { dx: 0, dy: 1 },
-      { dx: 0, dy: -1 },
-    ];
-    for (const t of targets) {
-      const fx = virtualPos.x + t.dx;
-      const fy = virtualPos.y + t.dy;
-      if (
-        fx >= 0 &&
-        fx < gridWidth &&
-        fy >= 0 &&
-        fy < gridHeight &&
-        virtualGrid[fy][fx] === 17
-      ) {
-        hp = Math.min(100, hp + 30);
-        virtualGrid[fy][fx] = 0;
-        actions.push("consumeFood");
-        postActionChecks();
-        return true;
-      }
-    }
-    return false;
-  };
+
 
   const activateSwitch = (): boolean => {
     const targets = [
@@ -554,32 +430,7 @@ export default function executeCode(
     return false;
   };
 
-  const rescueNPC = (): boolean => {
-    const dirs = [
-      { dx: 1, dy: 0 },
-      { dx: -1, dy: 0 },
-      { dx: 0, dy: 1 },
-      { dx: 0, dy: -1 },
-    ];
-    for (const d of dirs) {
-      const nx = virtualPos.x + d.dx;
-      const ny = virtualPos.y + d.dy;
-      if (
-        nx >= 0 &&
-        nx < gridWidth &&
-        ny >= 0 &&
-        ny < gridHeight &&
-        virtualGrid[ny][nx] === 14
-      ) {
-        npcsRescued += 1;
-        virtualGrid[ny][nx] = 0; // free NPC
-        actions.push("rescueNPC");
-        postActionChecks();
-        return true;
-      }
-    }
-    return false;
-  };
+
 
   const openChest = (): boolean => {
     const dirs = [
@@ -832,7 +683,7 @@ export default function executeCode(
         hx < gridWidth &&
         hy >= 0 &&
         hy < gridHeight &&
-        virtualGrid[hy][hx] === 20
+        virtualGrid[hy][hx] === 16
       ) {
         hammersCount += 1;
         virtualGrid[hy][hx] = 0;
@@ -933,9 +784,8 @@ export default function executeCode(
     if (item === "coin") return collectCoin();
     if (item === "crystal") return collectCrystal();
     if (item === "hammer") return collectHammer();
-    if (item === "food" || item === "potion") return consumeFood();
     throw new Error(
-      `Unknown item to collect: ${itemName}. Try "key", "coin", "crystal", "hammer", or "food".`,
+      `Unknown item to collect: ${itemName}. Try "key", "coin", "crystal", or "hammer".`,
     );
   };
 
@@ -949,9 +799,7 @@ export default function executeCode(
   };
 
   const use = (itemName: string): boolean => {
-    const item = itemName?.toLowerCase();
-    if (item === "food" || item === "potion") return consumeFood();
-    throw new Error(`Unknown item to use: ${itemName}. Try "food".`);
+    throw new Error(`Unknown item to use: ${itemName}.`);
   };
 
   const fight = (targetName?: string, direction?: string): boolean => {
@@ -986,10 +834,9 @@ export default function executeCode(
     if (tile === 11) return "chest";
     if (tile === 12) return "switch";
     if (tile === 13) return "gate";
-    if (tile === 14) return "npc";
-    if (tile === 15) return "crystal";
-    if (tile === 17) return "food";
-    if (tile === 20) return "hammer";
+    if (tile === 14) return "crystal";
+    if (tile === 15) return "checkpoint";
+    if (tile === 16) return "hammer";
     return "unknown";
   };
 
@@ -1008,7 +855,6 @@ export default function executeCode(
     if (name === "crystals" || name === "crystal") return crystals;
     if (name === "keys" || name === "key") return keysCollected;
     if (name === "hammers" || name === "hammer") return hammersCount;
-    if (name === "npcs" || name === "npc") return npcsRescued;
     if (name === "switches" || name === "switch") return switchesActivated;
     if (name === "chests" || name === "chest") return chestsOpened;
     throw new Error(`Unknown stat to get: ${statName}.`);
@@ -1017,6 +863,17 @@ export default function executeCode(
   let executionError: string | null = null;
 
   const sandbox = {
+    // Coordinates (1-indexed for matching level view coordinate feedback)
+    get x() {
+      return virtualPos.x + 1;
+    },
+    get y() {
+      return virtualPos.y + 1;
+    },
+    getX: () => virtualPos.x + 1,
+    getY: () => virtualPos.y + 1,
+    actionsLength: () => actions.length,
+
     // Dynamic Stats Getters
     get hp() {
       return hp;
@@ -1032,9 +889,6 @@ export default function executeCode(
     },
     get hammers() {
       return hammersCount;
-    },
-    get npcs() {
-      return npcsRescued;
     },
     get switches() {
       return switchesActivated;
@@ -1060,8 +914,6 @@ export default function executeCode(
     isChestAhead,
     isSwitchAhead,
     isGateAhead,
-    isNPCAhead,
-    isFoodAhead,
     isHammerAhead,
     collectKey,
     openDoor,
@@ -1072,18 +924,13 @@ export default function executeCode(
     collectCoin,
     collectCrystal,
     activateSwitch,
-    rescueNPC,
-    talkToNPC: rescueNPC,
     openChest,
-    consumeFood,
-    usePotion: consumeFood,
     collectHammer,
     breakRock,
     getHP,
     getCoins,
     getCrystals,
     getKeys,
-    getNPCsRescued,
     getSwitchesActivated,
     getChestsOpened,
     getHammersCount,
@@ -1113,8 +960,6 @@ export default function executeCode(
     Coin: "coin",
     Crystal: "crystal",
     Hammer: "hammer",
-    Food: "food",
-    Potion: "food",
     Door: "door",
     Chest: "chest",
     Rock: "rock",
@@ -1122,13 +967,20 @@ export default function executeCode(
     Enemy: "sentinel",
     Switch: "switch",
     Gate: "gate",
-    NPC: "npc",
     Wall: "wall",
     Trap: "trap",
   };
 
   try {
-    const fn = new Function("sandbox", `with(sandbox) { ${code} }`);
+    const fn = new Function(
+      "sandbox",
+      `with(sandbox) {
+        ${code}
+        if (typeof solveQuest === 'function' && actionsLength() === 0) {
+          solveQuest();
+        }
+      }`
+    );
     fn(sandbox);
   } catch (error) {
     executionError = getErrorMessage(error);

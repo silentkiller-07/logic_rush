@@ -320,20 +320,6 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
             }
             ctx.shadowBlur = 0;
           } else if (tile === 14) {
-            // NPC (Wizard or purple figure)
-            ctx.fillStyle = "#8b5cf6"; // Purple robe
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2, py + 18, 8, 0, Math.PI * 2); // Head
-            ctx.fill();
-
-            ctx.beginPath();
-            ctx.roundRect(px + 12, py + 24, TILE_SIZE - 24, 18, 4); // Robe body
-            ctx.fill();
-
-            // Golden staff or accent
-            ctx.fillStyle = "#f59e0b";
-            ctx.fillRect(px + TILE_SIZE - 12, py + 12, 3, 26);
-          } else if (tile === 15) {
             // Crystal (Glowing cyan shard)
             ctx.shadowBlur = 10;
             ctx.shadowColor = "#06b6d4";
@@ -354,7 +340,7 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
             ctx.lineTo(px + TILE_SIZE / 2, py + TILE_SIZE - 12);
             ctx.stroke();
             ctx.shadowBlur = 0;
-          } else if (tile === 16) {
+          } else if (tile === 15) {
             // Checkpoint (Small flags)
             ctx.strokeStyle = "#94a3b8";
             ctx.lineWidth = 2.5;
@@ -370,20 +356,7 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
             ctx.lineTo(px + 16, py + 20);
             ctx.closePath();
             ctx.fill();
-          } else if (tile === 17) {
-            // Food/Potion (Red health flask)
-            ctx.shadowBlur = 8;
-            ctx.shadowColor = "#ef4444";
-            ctx.fillStyle = "#ef4444";
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE - 16, 9, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Flask top neck
-            ctx.fillStyle = "#cbd5e1";
-            ctx.fillRect(px + TILE_SIZE / 2 - 3, py + 14, 6, 8);
-            ctx.shadowBlur = 0;
-          } else if (tile === 20) {
+          } else if (tile === 16) {
             // Hammer (Tool to break stone obstacles)
             ctx.shadowBlur = 10;
             ctx.shadowColor = "#e2e8f0";

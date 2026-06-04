@@ -18,10 +18,8 @@ export const GRID_SIZE = 10;
     11 - Treasure Chest (Openable reward container)
     12 - Switch (Pressure plate to unlock gates)
     13 - Gate (Barrier unlocked by Switches)
-    14 - NPC (Collectible/Rescue target)
-    15 - Crystal (Resource to collect)
-    16 - Checkpoint (Saves state / target marker)
-    17 - Food/Potion (Healing resource)
-    20 - Hammer (Breaks unpushable rocks)
+    14 - Crystal (Resource to collect)
+    15 - Checkpoint (Saves state / target marker)
+    16 - Hammer (Breaks unpushable rocks)
   */
 }

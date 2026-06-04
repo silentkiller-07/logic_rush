@@ -48,10 +48,10 @@ export const level012: Level = {
   id: 12,
   category: "advanced",
   name: "Ruined Keep",
-  description: "A dark castle corridor filled with traps (5), potions (17), and sentinels (9). Hardcoding is fatal! Write a 'while' loop to move forward until you hit a wall, using conditional 'if/else' checks to defeat sentinels and consume potions when they are in front of you.",
+  description: "A dark castle corridor filled with traps (5), coins (10), and sentinels (9). Hardcoding is fatal! Write a 'while' loop to move forward until you hit a wall, using conditional 'if/else' checks to defeat sentinels and collect coins.",
   grid: [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 2, 0, 9, 0, 17, 0, 5, 0, 9, 0, 17, 0, 5, 0, 9, 0, 3],
+    [1, 2, 0, 9, 0, 10, 0, 5, 0, 9, 0, 10, 0, 5, 0, 9, 0, 3],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -81,7 +81,7 @@ export const level012: Level = {
     lockedDoors: false,
     enemies: true,
     traps: true,
-    food: true,
+    coins: true,
     validation: {
       requireLoop: true,
       requireConditional: true,
@@ -94,12 +94,12 @@ export const level013: Level = {
   id: 13,
   category: "advanced",
   name: "Wizard's Labyrinth",
-  description: "A labyrinth where crystals (15) are hidden down side caverns. Define a helper function (e.g. checkCavern()) that moves down, collects crystals, and returns up. Call it while walking along the main path to modularize your code!",
+  description: "A labyrinth where crystals (14) are hidden down side caverns. Define a helper function (e.g. checkCavern()) that moves down, collects crystals, and returns up. Call it while walking along the main path to modularize your code!",
   grid: [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1],
     [1, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 1, 1],
-    [1, 1, 15, 1, 15, 1, 15, 1, 15, 1, 15, 1, 15, 1, 15, 1, 1, 1],
+    [1, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 14, 1, 1, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -138,20 +138,20 @@ export const level014: Level = {
   id: 14,
   category: "advanced",
   name: "The Crystal Spire",
-  description: "A winding mountain peak where crystals (15) are blocked by unpushable boulders. Navigate the cavern to find the Hammer (20) tool first, then return to break the obstacles and harvest the crystals.",
+  description: "A winding mountain peak where crystals (14) are blocked by unpushable boulders. Navigate the cavern to find the Hammer (16) tool first, then return to break the obstacles and harvest the crystals.",
   grid: [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 2, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 20, 1], // Hammer (20) placed in far right corner
+    [1, 2, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 16, 1], // Hammer (16) placed in far right corner
     [1, 1, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 0, 1],
-    [1, 15, 4, 0, 0, 1, 15, 4, 1, 0, 1, 15, 4, 1, 0, 1, 0, 1], // Rooms 1, 2, 3 with rocks blocking crystals
+    [1, 14, 4, 0, 0, 1, 14, 4, 1, 0, 1, 14, 4, 1, 0, 1, 0, 1], // Rooms 1, 2, 3 with rocks blocking crystals
     [1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1, 0, 1],
-    [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], // Main highway Row 5
-    [1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1], // Exit (3) portal
+    [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 1],
     [1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], // Secondary highway Row 8
-    [1, 15, 4, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // Room 4
+    [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+    [1, 14, 4, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // Room 4
     [1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
-    [1, 15, 4, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // Room 5
+    [1, 14, 4, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1], // Room 5
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
@@ -184,7 +184,7 @@ export const level015: Level = {
   id: 15,
   category: "advanced",
   name: "Sentinel Citadel",
-  description: "The final dungeon. The corridor is filled with locked gates (13) operated by switches (12), sentinels (9), and the trapped Elder NPC (14). Define a custom function to check and handle all objects, and use a loop to traverse the hallway and escape!",
+  description: "The final dungeon. The corridor is filled with locked gates (13) operated by switches (12), sentinels (9), and a cyan crystal fragment (14). Define a custom function to check and handle all objects, and use a loop to traverse the hallway and escape!",
   grid: [
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     [1, 2, 0, 12, 13, 9, 0, 12, 13, 9, 0, 12, 13, 14, 0, 9, 0, 3],
@@ -206,8 +206,8 @@ export const level015: Level = {
     [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   ],
   primaryObjectives: [
-    { type: "rescue_npcs", target: 1, description: "Rescue the trapped Elder NPC." },
-    { type: "defeat_enemies", target: 3, description: "Defeat all 3 guards blockade." },
+    { type: "collect_crystals", target: 1, description: "Harvest the hidden crystal fragment." },
+    { type: "defeat_enemies", target: 3, description: "Defeat all 3 Cyber Sentinel guards." },
     { type: "activate_switches", target: 3, description: "Activate all 3 portal switch plates." },
   ],
   secondaryObjectives: [
@@ -220,7 +220,7 @@ export const level015: Level = {
     enemies: true,
     traps: false,
     switches: true,
-    npcs: true,
+    crystals: true,
     validation: {
       requireLoop: true,
       requireConditional: true,
