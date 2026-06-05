@@ -23,6 +23,100 @@ const DEFAULT_CODE_TEMPLATES: Record<number, string> = {
   5: `function solveQuest() {\n  // Quest 05: The Grand Escape\n  // The ultimate test! Combine loops, conditionals, sensors, and actions to clear the temple.\n  \n}\n\nsolveQuest();\n`,
 };
 
+const COMMAND_GROUPS = [
+  {
+    category: "Movement",
+    color: "text-cyan-400 border-cyan-500/20 bg-cyan-500/5",
+    commands: [
+      { name: "moveRight()", desc: "Moves the hero 1 step right." },
+      { name: "moveLeft()", desc: "Moves the hero 1 step left." },
+      { name: "moveUp()", desc: "Moves the hero 1 step up." },
+      { name: "moveDown()", desc: "Moves the hero 1 step down." }
+    ]
+  },
+  {
+    category: "Interactions",
+    color: "text-amber-400 border-amber-500/20 bg-amber-500/5",
+    commands: [
+      { name: "collectKey()", desc: "Collects adjacent key." },
+      { name: "openDoor()", desc: "Unlocks adjacent door using key." },
+      { name: "pushRock()", desc: "Pushes adjacent rock forward." },
+      { name: "collectHammer()", desc: "Collects adjacent hammer tool." },
+      { name: "breakRock()", desc: "Smashes adjacent rock using hammer." },
+      { name: "fightSentinel()", desc: "Attacks and defeats adjacent enemy." },
+      { name: "collectCoin()", desc: "Collects adjacent gold coin." },
+      { name: "openChest()", desc: "Opens adjacent treasure chest (+10 Gold)." },
+      { name: "activateSwitch()", desc: "Toggles adjacent or current switch." },
+      { name: "collectCrystal()", desc: "Harvests adjacent crystal fragment." }
+    ]
+  },
+  {
+    category: "Sensors",
+    color: "text-rose-400 border-rose-500/20 bg-rose-500/5",
+    commands: [
+      { name: "isWallAhead()", desc: "Checks if a wall block is ahead." },
+      { name: "isTrapAhead()", desc: "Checks if an active trap is ahead." },
+      { name: "isSentinelAhead()", desc: "Checks if an enemy sentinel is ahead." },
+      { name: "isKeyAhead()", desc: "Checks if a key is ahead." },
+      { name: "isDoorAhead()", desc: "Checks if a locked door is ahead." },
+      { name: "isRockAhead()", desc: "Checks if a rock is ahead." },
+      { name: "isChestAhead()", desc: "Checks if a chest is ahead." },
+      { name: "isSwitchAhead()", desc: "Checks if a switch plate is ahead." },
+      { name: "isCrystalAhead()", desc: "Checks if a crystal is ahead." },
+      { name: "isHammerAhead()", desc: "Checks if a hammer is ahead." }
+    ]
+  },
+  {
+    category: "Status",
+    color: "text-indigo-400 border-indigo-500/20 bg-indigo-500/5",
+    commands: [
+      { name: "getHP()", desc: "Returns health points integer (0-100)." },
+      { name: "getCoins()", desc: "Returns collected gold count." },
+      { name: "getKeys()", desc: "Returns keys count in inventory." },
+      { name: "getHammersCount()", desc: "Returns hammers count in inventory." }
+    ]
+  }
+];
+
+const SNIPPETS = [
+  {
+    trigger: "if",
+    label: "if (isRockAhead()) { pushRock(); }",
+    desc: "Checks for rock and pushes it",
+    code: "if (isRockAhead()) {\n  pushRock();\n}"
+  },
+  {
+    trigger: "if",
+    label: "if (isHammerAhead()) { collectHammer(); }",
+    desc: "Collect hammer if it is ahead",
+    code: "if (isHammerAhead()) {\n  collectHammer();\n}"
+  },
+  {
+    trigger: "if",
+    label: "if (isRockAhead() && getHammersCount() > 0) { breakRock(); }",
+    desc: "Break rock if we have a hammer",
+    code: "if (isRockAhead() && getHammersCount() > 0) {\n  breakRock();\n}"
+  },
+  {
+    trigger: "if",
+    label: "if (isWallAhead()) { ... } else { ... }",
+    desc: "Branching path wall check",
+    code: "if (isWallAhead()) {\n  \n} else {\n  moveRight();\n}"
+  },
+  {
+    trigger: "for",
+    label: "for (let i = 0; i < 6; i++) { ... }",
+    desc: "Repeat steps 6 times",
+    code: "for (let i = 0; i < 6; i++) {\n  moveRight();\n}"
+  },
+  {
+    trigger: "while",
+    label: "while (!isWallAhead()) { ... }",
+    desc: "Move forward until hitting a wall",
+    code: "while (!isWallAhead()) {\n  moveRight();\n}"
+  }
+];
+
 export default function LevelPlayPage({
   params,
 }: {
@@ -76,6 +170,8 @@ export default function LevelPlayPage({
 
   // Modals
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
+  const [helpModalTab, setHelpModalTab] = useState<"blocks" | "commands">("blocks");
+  const [helpModalSearch, setHelpModalSearch] = useState<string>("");
   const [showObjectivesModal, setShowObjectivesModal] =
     useState<boolean>(false);
   const [showDiscardModal, setShowDiscardModal] = useState<boolean>(false);
@@ -1024,370 +1120,203 @@ export default function LevelPlayPage({
       )}
 
       {/* Commands / Reference Help Modal */}
-      {showHelpModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md">
-          <div
-            className="absolute inset-0"
-            onClick={() => setShowHelpModal(false)}
-          />
-          <div className="relative w-full max-w-2xl rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 md:p-8 animate-in zoom-in-95 duration-200 z-10 flex flex-col max-h-[85vh]">
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800">
-              <div>
-                <h3 className="text-lg font-black text-slate-100 uppercase tracking-wide">
-                  Commands Catalog
-                </h3>
-                <p className="text-slate-400 text-xs mt-0.5">
-                  Use these APIs to control your hero programmatically.
-                </p>
+      {/* Commands / Reference Help Modal */}
+      {showHelpModal && (() => {
+        const filteredSnippets = SNIPPETS.filter((s) =>
+          s.label.toLowerCase().includes(helpModalSearch.toLowerCase()) ||
+          s.desc.toLowerCase().includes(helpModalSearch.toLowerCase())
+        );
+
+        const filteredGroups = COMMAND_GROUPS.map((group) => {
+          const commands = group.commands.filter((c) =>
+            c.name.toLowerCase().includes(helpModalSearch.toLowerCase()) ||
+            c.desc.toLowerCase().includes(helpModalSearch.toLowerCase())
+          );
+          return { ...group, commands };
+        }).filter((group) => group.commands.length > 0);
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
+            <div
+              className="absolute inset-0"
+              onClick={() => {
+                setShowHelpModal(false);
+                setHelpModalSearch("");
+              }}
+            />
+            <div className="relative w-full max-w-2xl rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 md:p-8 animate-in zoom-in-95 duration-200 z-10 flex flex-col max-h-[85vh]">
+              {/* Modal Header */}
+              <div className="flex items-center justify-between pb-4 border-b border-slate-800">
+                <div>
+                  <h3 className="text-lg font-black text-slate-100 uppercase tracking-wide">
+                    Toolbox Catalog
+                  </h3>
+                  <p className="text-slate-400 text-xs mt-0.5">
+                    Search and copy code snippets or API commands.
+                  </p>
+                </div>
+                <button
+                  onClick={() => {
+                    setShowHelpModal(false);
+                    setHelpModalSearch("");
+                  }}
+                  className="w-8 h-8 rounded-full bg-slate-850 hover:bg-slate-800 text-slate-400 hover:text-slate-100 flex items-center justify-center transition-colors focus:outline-none cursor-pointer"
+                >
+                  <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    strokeWidth={2.5}
+                    stroke="currentColor"
+                    className="w-4 h-4"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M6 18 18 6M6 6l12 12"
+                    />
+                  </svg>
+                </button>
               </div>
-              <button
-                onClick={() => setShowHelpModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-850 hover:bg-slate-855 text-slate-400 hover:text-slate-100 flex items-center justify-center transition-colors focus:outline-none cursor-pointer"
-              >
+
+              {/* Search Bar */}
+              <div className="mt-4 relative shrink-0">
+                <input
+                  type="text"
+                  placeholder="Search APIs & Blocks..."
+                  value={helpModalSearch}
+                  onChange={(e) => setHelpModalSearch(e.target.value)}
+                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 placeholder-slate-500 outline-none focus:border-emerald-500/30 transition-all pl-10"
+                />
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"
                   viewBox="0 0 24 24"
                   strokeWidth={2.5}
                   stroke="currentColor"
-                  className="w-4 h-4"
+                  className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M6 18 18 6M6 6l12 12"
-                  />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.608 10.608Z" />
                 </svg>
-              </button>
-            </div>
-
-            {/* Scrollable Documentation Content */}
-            <div className="grow overflow-y-auto py-6 space-y-6 pr-2 font-sans">
-              {/* Category 1: Movement */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-black text-cyan-400 uppercase tracking-widest">
-                  1. Movement Commands
-                </h4>
-                <div className="overflow-hidden rounded-xl border border-slate-850 bg-slate-950/40">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-slate-950/80 border-b border-slate-850 text-slate-400 font-bold">
-                        <th className="p-3">Command</th>
-                        <th className="p-3">Functionality</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-850/60 font-medium text-slate-300">
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          moveRight()
-                        </td>
-                        <td className="p-3">
-                          Moves the character 1 step to the right. Returns{" "}
-                          <code className="text-cyan-400">boolean</code>.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          moveLeft()
-                        </td>
-                        <td className="p-3">
-                          Moves the character 1 step to the left. Returns{" "}
-                          <code className="text-cyan-400">boolean</code>.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          moveUp()
-                        </td>
-                        <td className="p-3">
-                          Moves the character 1 step up. Returns{" "}
-                          <code className="text-cyan-400">boolean</code>.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          moveDown()
-                        </td>
-                        <td className="p-3">
-                          Moves the character 1 step down. Returns{" "}
-                          <code className="text-cyan-400">boolean</code>.
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+                {helpModalSearch && (
+                  <button
+                    onClick={() => setHelpModalSearch("")}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 hover:text-slate-350 font-bold"
+                  >
+                    Clear
+                  </button>
+                )}
               </div>
 
-              {/* Category 2: Interactions */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-black text-amber-400 uppercase tracking-widest">
-                  2. Interaction Commands
-                </h4>
-                <p className="text-[11px] text-slate-400 leading-normal">
-                  Note: Your character must be adjacent to the target to perform
-                  these actions successfully.
-                </p>
-                <div className="overflow-hidden rounded-xl border border-slate-850 bg-slate-950/40">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-slate-950/80 border-b border-slate-850 text-slate-400 font-bold">
-                        <th className="p-3">Command</th>
-                        <th className="p-3">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-850/60 font-medium text-slate-300">
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          collectKey()
-                        </td>
-                        <td className="p-3">
-                          Collects an adjacent golden key (needed for locked
-                          doors).
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          openDoor()
-                        </td>
-                        <td className="p-3">
-                          Unlocks an adjacent locked iron gate if a key is held.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          fightSentinel()
-                        </td>
-                        <td className="p-3">
-                          Attacks and defeats an adjacent Sentinel guard
-                          blockading paths.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          collectCoin()
-                        </td>
-                        <td className="p-3">
-                          Collects an adjacent gold coin (increases gold count).
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          openChest()
-                        </td>
-                        <td className="p-3">
-                          Opens an adjacent chest (adds bonus gold).
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          activateSwitch()
-                        </td>
-                        <td className="p-3">
-                          Toggles a pressure switch plate on or adjacent cell to
-                          open laser gates.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          collectCrystal()
-                        </td>
-                        <td className="p-3">
-                          Harvests an adjacent cyan crystal fragment.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          pushRock()
-                        </td>
-                        <td className="p-3">
-                          Pushes an adjacent stone block forward to clear a
-                          path.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          collectHammer()
-                        </td>
-                        <td className="p-3">
-                          Collects an adjacent hammer tool (needed to break
-                          blocks).
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          breakRock()
-                        </td>
-                        <td className="p-3">
-                          Smashes an adjacent stone obstacle using a collected
-                          hammer.
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+              {/* Tabs Section */}
+              <div className="flex border-b border-slate-800 mt-4 text-sm font-bold shrink-0">
+                <button
+                  onClick={() => setHelpModalTab("blocks")}
+                  className={`flex-1 py-2.5 text-center transition-all border-b-2 ${
+                    helpModalTab === "blocks"
+                      ? "text-emerald-450 border-emerald-500 bg-emerald-500/5"
+                      : "text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/20"
+                  }`}
+                >
+                  Blocks
+                </button>
+                <button
+                  onClick={() => setHelpModalTab("commands")}
+                  className={`flex-1 py-2.5 text-center transition-all border-b-2 ${
+                    helpModalTab === "commands"
+                      ? "text-cyan-400 border-cyan-500 bg-cyan-500/5"
+                      : "text-slate-400 border-transparent hover:text-slate-200 hover:bg-slate-800/20"
+                  }`}
+                >
+                  APIs
+                </button>
               </div>
 
-              {/* Category 3: Sensors */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-black text-rose-400 uppercase tracking-widest">
-                  3. Environment Sensors
-                </h4>
-                <p className="text-[11px] text-slate-400 leading-normal">
-                  These functions inspect the immediate tile directly in front
-                  of the hero's current direction. Perfect for{" "}
-                  <code className="text-rose-400">if/else</code> checks.
-                </p>
-                <div className="overflow-hidden rounded-xl border border-slate-850 bg-slate-950/40">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-slate-950/80 border-b border-slate-850 text-slate-400 font-bold">
-                        <th className="p-3">Sensor function</th>
-                        <th className="p-3">Returns true if...</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-850/60 font-medium text-slate-300">
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isWallAhead()
-                        </td>
-                        <td className="p-3">
-                          A wall block occupies the tile ahead.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isTrapAhead()
-                        </td>
-                        <td className="p-3">
-                          An active spiked trap is in front of the hero.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isSentinelAhead()
-                        </td>
-                        <td className="p-3">
-                          An active Cyber Sentinel guard is blockading the path.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isKeyAhead()
-                        </td>
-                        <td className="p-3">A collectible key is ahead.</td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isDoorAhead()
-                        </td>
-                        <td className="p-3">A locked iron door is ahead.</td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isRockAhead()
-                        </td>
-                        <td className="p-3">
-                          A pushable stone boulder is ahead.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isChestAhead()
-                        </td>
-                        <td className="p-3">A treasure chest is ahead.</td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isSwitchAhead()
-                        </td>
-                        <td className="p-3">A switch plate is ahead.</td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isCrystalAhead()
-                        </td>
-                        <td className="p-3">A crystal fragment is ahead.</td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          isHammerAhead()
-                        </td>
-                        <td className="p-3">
-                          A hammer item lies ahead on the pathway.
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+              {/* Scrollable Catalog Content */}
+              <div className="grow overflow-y-auto mt-4 p-1 space-y-4 pr-1 font-sans">
+                {helpModalTab === "blocks" && (
+                  filteredSnippets.length === 0 ? (
+                    <div className="text-center text-slate-500 text-sm py-12">No matching blocks found</div>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      {filteredSnippets.map((snip, idx) => (
+                        <div key={idx} className="bg-slate-950/45 border border-slate-800 rounded-2xl p-4 flex flex-col gap-3 hover:border-slate-700 transition-all group relative">
+                          <div className="flex justify-between items-start gap-2">
+                            <div className="min-w-0">
+                              <span className="text-xs font-bold text-slate-200 group-hover:text-emerald-400 transition-colors block truncate">
+                                {snip.label.split(" {")[0]}
+                              </span>
+                              <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">{snip.desc}</p>
+                            </div>
+                            <button
+                              onClick={() => {
+                                navigator.clipboard.writeText(snip.code);
+                                showToast("Copied block snippet to clipboard!", "success");
+                              }}
+                              className="text-[10px] bg-emerald-500/10 hover:bg-emerald-500/25 border border-emerald-500/20 text-emerald-400 font-bold px-2.5 py-1 rounded-lg transition-all shrink-0 cursor-pointer"
+                            >
+                              Copy
+                            </button>
+                          </div>
+                          <pre className="bg-slate-950 p-2.5 rounded-xl text-[10px] font-mono text-emerald-450 border border-slate-900/60 overflow-x-auto max-w-full leading-normal">
+                            {snip.code}
+                          </pre>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+
+                {helpModalTab === "commands" && (
+                  filteredGroups.length === 0 ? (
+                    <div className="text-center text-slate-500 text-sm py-12">No matching APIs found</div>
+                  ) : (
+                    <div className="space-y-6">
+                      {filteredGroups.map((group, groupIdx) => (
+                        <div key={groupIdx} className="space-y-2.5">
+                          <h4 className="text-[10px] font-black uppercase tracking-wider text-slate-500 pl-1">{group.category}</h4>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {group.commands.map((cmd, cmdIdx) => (
+                              <div key={cmdIdx} className="bg-slate-950/45 border border-slate-850/70 rounded-2xl p-3.5 flex justify-between items-center gap-3 hover:border-slate-700 transition-all">
+                                <div className="min-w-0">
+                                  <span className={`text-xs font-mono font-bold ${group.color}`}>{cmd.name}</span>
+                                  <p className="text-[10px] text-slate-400 mt-1 leading-normal" title={cmd.desc}>{cmd.desc}</p>
+                                </div>
+                                <button
+                                  onClick={() => {
+                                    navigator.clipboard.writeText(cmd.name);
+                                    showToast(`Copied ${cmd.name} to clipboard!`, "success");
+                                  }}
+                                  className="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-305 font-bold px-2.5 py-1 rounded-lg transition-all shrink-0 border border-slate-700 cursor-pointer"
+                                >
+                                  Copy
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
               </div>
 
-              {/* Category 4: Status Getters */}
-              <div className="space-y-3">
-                <h4 className="text-xs font-black text-indigo-400 uppercase tracking-widest">
-                  4. Hero Status Getters
-                </h4>
-                <div className="overflow-hidden rounded-xl border border-slate-850 bg-slate-950/40">
-                  <table className="w-full text-left text-xs border-collapse">
-                    <thead>
-                      <tr className="bg-slate-950/80 border-b border-slate-850 text-slate-400 font-bold">
-                        <th className="p-3">Query</th>
-                        <th className="p-3">Returned value</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-850/60 font-medium text-slate-300">
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          getHP()
-                        </td>
-                        <td className="p-3">
-                          Returns current Health Points integer (
-                          <code className="text-indigo-400">0</code> to{" "}
-                          <code className="text-indigo-400">100</code>).
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          getCoins()
-                        </td>
-                        <td className="p-3">
-                          Returns the number of gold coins currently collected.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          getKeys()
-                        </td>
-                        <td className="p-3">
-                          Returns the number of keys currently in inventory.
-                        </td>
-                      </tr>
-                      <tr>
-                        <td className="p-3 font-mono text-emerald-400">
-                          getHammersCount()
-                        </td>
-                        <td className="p-3">
-                          Returns the number of hammers currently in inventory.
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+              {/* Modal Footer */}
+              <div className="flex justify-end pt-4 border-t border-slate-800 shrink-0">
+                <button
+                  onClick={() => {
+                    setShowHelpModal(false);
+                    setHelpModalSearch("");
+                  }}
+                  className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all duration-200 cursor-pointer"
+                >
+                  Close
+                </button>
               </div>
-            </div>
-
-            {/* Modal Footer */}
-            <div className="flex justify-end pt-4 border-t border-slate-800 shrink-0">
-              <button
-                onClick={() => setShowHelpModal(false)}
-                className="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold transition-all duration-200 cursor-pointer"
-              >
-                Close Reference
-              </button>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {showDiscardModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md animate-in fade-in duration-200">
