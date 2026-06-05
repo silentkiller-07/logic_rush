@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef, use } from "react";
 import GameCanvas from "@/components/GameCanvas";
 import CodeEditor from "@/components/CodeEditor";
-import Controls from "@/components/Controls";
 import WinModal from "@/components/WinModal";
 import { Position } from "@/lib/types";
 import executeCode from "@/lib/codeExecutor";
@@ -45,7 +44,10 @@ export default function LevelPlayPage({
   // Active Game State
   const [position, setPosition] = useState<Position>({ x: 0, y: 0 });
   const [liveGrid, setLiveGrid] = useState<number[][]>([]);
-  const [code, setCode] = useState<string>("");
+  const [tabs, setTabs] = useState<{ id: string; name: string; content: string }[]>([
+    { id: "main", name: "main.js", content: "" }
+  ]);
+  const [activeTabId, setActiveTabId] = useState<string>("main");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isWin, setIsWin] = useState<boolean>(false);
   const [shakeTrigger, setShakeTrigger] = useState<number | undefined>(
@@ -151,9 +153,14 @@ export default function LevelPlayPage({
       const start = findLevelStart(activeLevel.grid);
       setPosition(start);
       setLiveGrid(activeLevel.grid.map((row) => [...row]));
-      setCode(
-        DEFAULT_CODE_TEMPLATES[levelId] || "// Write your code here...\n",
-      );
+      setTabs([
+        {
+          id: "main",
+          name: "main.js",
+          content: DEFAULT_CODE_TEMPLATES[levelId] || "// Write your code here...\n"
+        }
+      ]);
+      setActiveTabId("main");
       setIsWin(false);
       setIsRunning(false);
       setActiveCheckpoint(null);
@@ -322,63 +329,29 @@ export default function LevelPlayPage({
     isRunningRef.current = true;
     setIsWin(false);
 
-    // If a checkpoint is active, restart from it; otherwise use current position/grid
-    let startPos: Position;
-    let startGrid: number[][];
-    let startHp: number;
-    let startCoins: number;
-    let startCrystals: number;
-    let startKeys: number;
-    let startChestsOpened: number;
-    let startSwitchesActivated: number;
-    let startPushesCount: number;
-    let startHammersCount: number;
+    // Concatenate all tabs' content
+    const concatenatedCode = tabs
+      .map((tab) => `// File: ${tab.name}\n${tab.content}`)
+      .join("\n\n");
 
-    if (activeCheckpoint) {
-      startPos = activeCheckpoint.position;
-      startGrid = activeCheckpoint.grid.map((row) => [...row]);
-      startHp = activeCheckpoint.hp;
-      startCoins = activeCheckpoint.coins;
-      startCrystals = activeCheckpoint.crystals;
-      startKeys = activeCheckpoint.keys;
-      startChestsOpened = activeCheckpoint.chestsOpened;
-      startSwitchesActivated = activeCheckpoint.switchesActivated;
-      startPushesCount = activeCheckpoint.pushesCount;
-      startHammersCount = activeCheckpoint.hammersCount;
-      // Restore visual state to checkpoint before animating
-      restoreCheckpoint(activeCheckpoint);
-    } else {
-      startPos = position;
-      startGrid = liveGrid.map((row) => [...row]);
-      startHp = hp;
-      startCoins = coins;
-      startCrystals = crystals;
-      startKeys = keysCollected;
-      startChestsOpened = chestsOpened;
-      startSwitchesActivated = switchesActivated;
-      startPushesCount = pushesCount;
-      startHammersCount = hammersCount;
-    }
+    const startPos = findLevelStart(activeLevel.grid);
+    const startGrid = activeLevel.grid.map((row) => [...row]);
 
-    const linesCount = code
-      .split("\n")
-      .filter((line) => line.trim().length > 0).length;
-
-    // Simulate via Sandboxed Executor starting from checkpoint or current state
+    // Simulate via Sandboxed Executor starting from level start ALWAYS
     const { actions, error, frames, reachedGoal } = executeCode(
-      code,
+      concatenatedCode,
       startPos,
       startGrid,
       activeLevel.rules,
       activeLevel.primaryObjectives,
       {
-        hp: startHp,
-        coins: startCoins,
-        crystals: startCrystals,
-        keys: startKeys,
-        chestsOpened: startChestsOpened,
-        switchesActivated: startSwitchesActivated,
-        hammersCount: startHammersCount,
+        hp: 100,
+        coins: 0,
+        crystals: 0,
+        keys: 0,
+        chestsOpened: 0,
+        switchesActivated: 0,
+        hammersCount: 0,
       },
     );
 
@@ -388,11 +361,59 @@ export default function LevelPlayPage({
       return;
     }
 
-    // Track pushes delta (start from checkpoint pushes)
-    let localPushes = startPushesCount;
+    let startIndex = 0;
+    if (activeCheckpoint && frames) {
+      // Find the frame that matches the active checkpoint position
+      const matchIndex = frames.findIndex(
+        (f) =>
+          f.position.x === activeCheckpoint.position.x &&
+          f.position.y === activeCheckpoint.position.y
+      );
 
-    // Playback loop for animation
-    for (let i = 1; i < frames.length; i++) {
+      if (matchIndex !== -1) {
+        startIndex = matchIndex;
+        // Instantly restore visual states to this checkpoint frame
+        const startFrame = frames[startIndex];
+        setPosition(startFrame.position);
+        setLiveGrid(startFrame.grid.map((row) => [...row]));
+        setHp(startFrame.hp);
+        setCoins(startFrame.coins);
+        setCrystals(startFrame.crystals);
+        setKeysCollected(startFrame.keys);
+        setChestsOpened(startFrame.chestsOpened);
+        setSwitchesActivated(startFrame.switchesActivated);
+        setHammersCount(startFrame.hammers ?? 0);
+      } else {
+        // If the edited code no longer passes through the checkpoint, clear it
+        setActiveCheckpoint(null);
+      }
+    }
+
+    if (!activeCheckpoint) {
+      // Restore visual states to level start
+      const start = findLevelStart(activeLevel.grid);
+      setPosition(start);
+      setLiveGrid(activeLevel.grid.map((row) => [...row]));
+      setHp(100);
+      setCoins(0);
+      setCrystals(0);
+      setKeysCollected(0);
+      setChestsOpened(0);
+      setSwitchesActivated(0);
+      setHammersCount(0);
+    }
+
+    // Count pushes before startIndex
+    let localPushes = 0;
+    for (let j = 0; j < startIndex; j++) {
+      if (actions[j] === "pushRock") {
+        localPushes++;
+      }
+    }
+    setPushesCount(localPushes);
+
+    // Playback loop for animation starting from startIndex
+    for (let i = startIndex + 1; i < frames.length; i++) {
       if (!isRunningRef.current) break;
 
       const frame = frames[i];
@@ -516,13 +537,20 @@ export default function LevelPlayPage({
         ["moveRight", "moveLeft", "moveUp", "moveDown", "move"].includes(a),
       ).length;
 
+      // Count total lines of code across all tabs
+      const totalLinesCount = tabs
+        .map((tab) =>
+          tab.content.split("\n").filter((line) => line.trim().length > 0).length
+        )
+        .reduce((sum, curr) => sum + curr, 0);
+
       const starsEarned = calculateStars(
         activeLevel,
         finalHP,
         finalCoins,
         finalCrystals,
         movesCount,
-        linesCount,
+        totalLinesCount,
       );
 
       setStars(starsEarned);
@@ -531,7 +559,7 @@ export default function LevelPlayPage({
         coins: finalCoins,
         crystals: finalCrystals,
         moves: movesCount,
-        lines: linesCount,
+        lines: totalLinesCount,
       });
 
       sound.play("win");
@@ -644,6 +672,33 @@ export default function LevelPlayPage({
 
         {/* Header action buttons */}
         <div className="flex items-center gap-2">
+          {/* RUN Button */}
+          <button
+            onClick={handleRun}
+            disabled={isRunning}
+            className="flex items-center gap-1.5 bg-emerald-500 hover:bg-emerald-400 disabled:bg-slate-800 disabled:text-slate-500 text-white text-xs font-black px-4 py-2 rounded-xl shadow-md transition-all active:scale-95 disabled:active:scale-100 cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            RUN
+          </button>
+
+          {/* RESET Button */}
+          <button
+            onClick={handleReset}
+            disabled={isRunning}
+            className="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 disabled:bg-slate-900/55 disabled:text-slate-600 text-white text-xs font-black px-4 py-2 rounded-xl shadow-md transition-all active:scale-95 disabled:active:scale-100 cursor-pointer border border-slate-700/30"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            RESET
+          </button>
+
+          <div className="h-6 w-px bg-slate-800 mx-1" />
+
           {/* Note / Quest Objectives Icon button */}
           <button
             onClick={() => setShowObjectivesModal(true)}
@@ -789,56 +844,44 @@ export default function LevelPlayPage({
         </div>
       </div>
 
-      {/* Main Grid split layout */}
-      <div className="grow flex flex-col lg:flex-row min-h-0 overflow-hidden">
-        {/* LEFT COLUMN: Map Panel (Full Width and Height) */}
-        <div className="w-full lg:w-1/2 flex flex-col min-h-0 bg-slate-950 border-r border-slate-900 p-6">
-          {/* Game Map Box */}
-          <div className="flex-1 flex items-center justify-center min-h-[350px] lg:min-h-0 bg-slate-950 relative">
-            <GameCanvas
-              position={position}
-              grid={liveGrid}
-              levelId={levelId}
-              isRunning={isRunning}
-              shakeTrigger={shakeTrigger}
-            />
+      {/* Workspace Area: Full-screen Game Canvas with Floating Code Editor */}
+      <div className="grow relative min-h-0 overflow-hidden bg-slate-950 flex flex-col">
+        {/* Full Screen/Bleed Game Canvas container */}
+        <div className="flex-1 w-full h-full flex items-center justify-center relative p-4 lg:p-6 select-none">
+          <GameCanvas
+            position={position}
+            grid={liveGrid}
+            levelId={levelId}
+            isRunning={isRunning}
+            shakeTrigger={shakeTrigger}
+          />
 
-            {/* Checkpoint Activated Notification */}
-            {checkpointNotif && (
-              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500/90 backdrop-blur-sm border border-emerald-400/60 shadow-2xl shadow-emerald-500/30 animate-in slide-in-from-top duration-300">
-                <span className="text-lg">🚩</span>
-                <div>
-                  <p className="text-xs font-black text-white tracking-wide">
-                    CHECKPOINT ACTIVATED
-                  </p>
-                  <p className="text-[10px] text-emerald-100/80 font-medium">
-                    You&apos;ll respawn here on next Run
-                  </p>
-                </div>
+          {/* Checkpoint Activated Notification */}
+          {checkpointNotif && (
+            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500/90 backdrop-blur-sm border border-emerald-400/60 shadow-2xl shadow-emerald-500/30 animate-in slide-in-from-top duration-300">
+              <span className="text-lg">🚩</span>
+              <div>
+                <p className="text-xs font-black text-white tracking-wide">
+                  CHECKPOINT ACTIVATED
+                </p>
+                <p className="text-[10px] text-emerald-100/80 font-medium">
+                  You&apos;ll respawn here on next Run
+                </p>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
-        {/* RIGHT COLUMN: Code Editor Panel */}
-        <div className="w-full lg:w-1/2 flex flex-col min-h-0 bg-slate-900/20 p-6 space-y-4">
-          <div className="grow min-h-0">
-            <CodeEditor
-              code={code}
-              onChange={setCode}
-              disabled={isRunning}
-              activeLevel={activeLevel}
-              getObjectiveProgress={getObjectiveProgress}
-            />
-          </div>
-          <div className="shrink-0">
-            <Controls
-              onRun={handleRun}
-              onReset={handleReset}
-              isRunning={isRunning}
-            />
-          </div>
-        </div>
+        {/* Floating/Draggable/Resizable Code Editor */}
+        <CodeEditor
+          tabs={tabs}
+          activeTabId={activeTabId}
+          onChangeTabs={setTabs}
+          onChangeActiveTabId={setActiveTabId}
+          disabled={isRunning}
+          activeLevel={activeLevel}
+          getObjectiveProgress={getObjectiveProgress}
+        />
       </div>
 
       {/* Campaign win notification modal */}
