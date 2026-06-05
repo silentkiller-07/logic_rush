@@ -14,7 +14,6 @@ import { useRouter } from "next/navigation";
 import { useGameStore } from "@/store/useGameStore";
 import { sound } from "@/lib/sound";
 
-
 const MOVEMENT_DELAY = 400;
 
 const DEFAULT_CODE_TEMPLATES: Record<number, string> = {
@@ -49,8 +48,9 @@ export default function LevelPlayPage({
   const [code, setCode] = useState<string>("");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isWin, setIsWin] = useState<boolean>(false);
-  const [shakeTrigger, setShakeTrigger] = useState<number | undefined>(undefined);
-
+  const [shakeTrigger, setShakeTrigger] = useState<number | undefined>(
+    undefined,
+  );
 
   // Checkpoint System
   interface CheckpointSnapshot {
@@ -65,9 +65,12 @@ export default function LevelPlayPage({
     pushesCount: number;
     hammersCount: number;
   }
-  const [activeCheckpoint, setActiveCheckpoint] = useState<CheckpointSnapshot | null>(null);
+  const [activeCheckpoint, setActiveCheckpoint] =
+    useState<CheckpointSnapshot | null>(null);
   const [checkpointNotif, setCheckpointNotif] = useState<boolean>(false);
-  const checkpointNotifTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const checkpointNotifTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
 
   // Modals
   const [showHelpModal, setShowHelpModal] = useState<boolean>(false);
@@ -291,8 +294,12 @@ export default function LevelPlayPage({
   // Helper: show checkpoint notification briefly
   const triggerCheckpointNotif = () => {
     setCheckpointNotif(true);
-    if (checkpointNotifTimerRef.current) clearTimeout(checkpointNotifTimerRef.current);
-    checkpointNotifTimerRef.current = setTimeout(() => setCheckpointNotif(false), 2500);
+    if (checkpointNotifTimerRef.current)
+      clearTimeout(checkpointNotifTimerRef.current);
+    checkpointNotifTimerRef.current = setTimeout(
+      () => setCheckpointNotif(false),
+      2500,
+    );
   };
 
   // Helper: restore state to a checkpoint snapshot
@@ -392,7 +399,8 @@ export default function LevelPlayPage({
       const prevFrame = frames[i - 1];
 
       // Detect checkpoint activation: player stepped onto tile 15
-      const prevTileAtNewPos = prevFrame.grid[frame.position.y]?.[frame.position.x];
+      const prevTileAtNewPos =
+        prevFrame.grid[frame.position.y]?.[frame.position.x];
       if (prevTileAtNewPos === 15) {
         // Player reached a checkpoint tile — activate it
         const activatedGrid = frame.grid.map((row) => [...row]);
@@ -556,7 +564,6 @@ export default function LevelPlayPage({
     setPushesCount(0);
     setHammersCount(0);
   };
-
 
   const handleNextLevel = () => {
     const nextId = activeLevel.id + 1;
@@ -744,8 +751,6 @@ export default function LevelPlayPage({
 
         {/* Quest Interactions */}
         <div className="flex items-center gap-3 flex-wrap">
-
-
           <div className="flex items-center gap-1.5 bg-slate-900/40 px-2.5 py-1 rounded-lg border border-slate-900">
             <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
               Chests:
@@ -778,9 +783,7 @@ export default function LevelPlayPage({
               <span className="text-[10px] font-bold text-emerald-400 uppercase tracking-wider">
                 Checkpoint:
               </span>
-              <span className="font-extrabold text-emerald-400">
-                🚩 Active
-              </span>
+              <span className="font-extrabold text-emerald-400">🚩 Active</span>
             </div>
           )}
         </div>
@@ -790,7 +793,7 @@ export default function LevelPlayPage({
       <div className="grow flex flex-col lg:flex-row min-h-0 overflow-hidden">
         {/* LEFT COLUMN: Map Panel (Full Width and Height) */}
         <div className="w-full lg:w-1/2 flex flex-col min-h-0 bg-slate-950 border-r border-slate-900 p-6">
-        {/* Game Map Box */}
+          {/* Game Map Box */}
           <div className="flex-1 flex items-center justify-center min-h-[350px] lg:min-h-0 bg-slate-950 relative">
             <GameCanvas
               position={position}
@@ -800,16 +803,17 @@ export default function LevelPlayPage({
               shakeTrigger={shakeTrigger}
             />
 
-
             {/* Checkpoint Activated Notification */}
             {checkpointNotif && (
-              <div
-                className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500/90 backdrop-blur-sm border border-emerald-400/60 shadow-2xl shadow-emerald-500/30 animate-in slide-in-from-top duration-300"
-              >
+              <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-500/90 backdrop-blur-sm border border-emerald-400/60 shadow-2xl shadow-emerald-500/30 animate-in slide-in-from-top duration-300">
                 <span className="text-lg">🚩</span>
                 <div>
-                  <p className="text-xs font-black text-white tracking-wide">CHECKPOINT ACTIVATED</p>
-                  <p className="text-[10px] text-emerald-100/80 font-medium">You&apos;ll respawn here on next Run</p>
+                  <p className="text-xs font-black text-white tracking-wide">
+                    CHECKPOINT ACTIVATED
+                  </p>
+                  <p className="text-[10px] text-emerald-100/80 font-medium">
+                    You&apos;ll respawn here on next Run
+                  </p>
                 </div>
               </div>
             )}

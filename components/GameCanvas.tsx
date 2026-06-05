@@ -1,7 +1,6 @@
-// [ignoring loop detection]
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import { Position } from "@/lib/types";
 import { TILE_SIZE } from "@/lib/map";
 
@@ -14,8 +13,8 @@ interface GameCanvasProps {
 }
 
 interface Particle {
-  x: number; // tile coordinates (float)
-  y: number; // tile coordinates (float)
+  x: number;
+  y: number;
   vx: number;
   vy: number;
   color: string;
@@ -31,7 +30,6 @@ export default function GameCanvas({
   position,
   grid,
   levelId,
-  isRunning,
   shakeTrigger,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -73,12 +71,19 @@ export default function GameCanvas({
     playerYRef.current = position.y;
     cameraXRef.current = Math.max(
       0,
-      Math.min(position.x - VIEWPORT_WIDTH / 2 + 0.5, gridWidth - VIEWPORT_WIDTH)
+      Math.min(
+        position.x - VIEWPORT_WIDTH / 2 + 0.5,
+        gridWidth - VIEWPORT_WIDTH,
+      ),
     );
     cameraYRef.current = Math.max(
       0,
-      Math.min(position.y - VIEWPORT_HEIGHT / 2 + 0.5, gridHeight - VIEWPORT_HEIGHT)
+      Math.min(
+        position.y - VIEWPORT_HEIGHT / 2 + 0.5,
+        gridHeight - VIEWPORT_HEIGHT,
+      ),
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [levelId]);
 
   // Handle shake trigger updates
@@ -93,7 +98,6 @@ export default function GameCanvas({
   useEffect(() => {
     if (!grid) return;
     if (prevGridRef.current && prevGridRef.current.length === grid.length) {
-      const pArray = particlesRef.current;
       for (let r = 0; r < grid.length; r++) {
         for (let c = 0; c < grid[r].length; c++) {
           const prevTile = prevGridRef.current[r]?.[c];
@@ -140,7 +144,7 @@ export default function GameCanvas({
     y: number,
     color: string,
     count: number,
-    type: "spark" | "bubble" | "leaf" | "star"
+    type: "spark" | "bubble" | "leaf" | "star",
   ) => {
     const list = particlesRef.current;
     for (let i = 0; i < count; i++) {
@@ -190,24 +194,26 @@ export default function GameCanvas({
       }
       prevPosRef.current = position;
 
-      // Smooth interpolation for player movement
-      const oldPX = playerXRef.current;
-      const oldPY = playerYRef.current;
-
       playerXRef.current += (targetPX - playerXRef.current) * 0.16;
       playerYRef.current += (targetPY - playerYRef.current) * 0.16;
 
-      const dx = playerXRef.current - oldPX;
-      const dy = playerYRef.current - oldPY;
-      isMovingRef.current = Math.abs(playerXRef.current - targetPX) > 0.01 || Math.abs(playerYRef.current - targetPY) > 0.01;
+      isMovingRef.current =
+        Math.abs(playerXRef.current - targetPX) > 0.01 ||
+        Math.abs(playerYRef.current - targetPY) > 0.01;
 
       // Smooth camera follow system centered on player
       const idealCameraX = playerXRef.current - VIEWPORT_WIDTH / 2 + 0.5;
       const idealCameraY = playerYRef.current - VIEWPORT_HEIGHT / 2 + 0.5;
 
       // Clamp camera targets to grid bounds
-      const targetCamX = Math.max(0, Math.min(idealCameraX, gridWidth - VIEWPORT_WIDTH));
-      const targetCamY = Math.max(0, Math.min(idealCameraY, gridHeight - VIEWPORT_HEIGHT));
+      const targetCamX = Math.max(
+        0,
+        Math.min(idealCameraX, gridWidth - VIEWPORT_WIDTH),
+      );
+      const targetCamY = Math.max(
+        0,
+        Math.min(idealCameraY, gridHeight - VIEWPORT_HEIGHT),
+      );
 
       // Ease camera position
       cameraXRef.current += (targetCamX - cameraXRef.current) * 0.1;
@@ -232,7 +238,12 @@ export default function GameCanvas({
       ctx.save();
 
       // Clear viewport area
-      ctx.clearRect(0, 0, VIEWPORT_WIDTH * TILE_SIZE, VIEWPORT_HEIGHT * TILE_SIZE);
+      ctx.clearRect(
+        0,
+        0,
+        VIEWPORT_WIDTH * TILE_SIZE,
+        VIEWPORT_HEIGHT * TILE_SIZE,
+      );
 
       // Apply screen shake if active
       if (shakeDurationRef.current > 0) {
@@ -370,6 +381,7 @@ export default function GameCanvas({
     return () => {
       cancelAnimationFrame(animationFrameId);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [position, grid, gridHeight, gridWidth, levelId]);
 
   // Helper Drawing Functions
@@ -379,7 +391,7 @@ export default function GameCanvas({
     py: number,
     tx: number,
     ty: number,
-    theme: number
+    theme: number,
   ) => {
     switch (theme) {
       case 2: // Coral Temple - Dark Teal
@@ -466,7 +478,7 @@ export default function GameCanvas({
     py: number,
     tx: number,
     ty: number,
-    theme: number
+    theme: number,
   ) => {
     ctx.save();
     let grad = ctx.createLinearGradient(px, py, px + TILE_SIZE, py + TILE_SIZE);
@@ -570,7 +582,11 @@ export default function GameCanvas({
     ctx.restore();
   };
 
-  const drawPortal = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+  const drawPortal = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+  ) => {
     ctx.save();
     const time = Date.now() * 0.006;
     const pulse = Math.sin(time) * 4 + 20;
@@ -603,7 +619,7 @@ export default function GameCanvas({
     ctx: CanvasRenderingContext2D,
     px: number,
     py: number,
-    theme: number
+    theme: number,
   ) => {
     ctx.save();
     // Round pushable boulder
@@ -706,7 +722,11 @@ export default function GameCanvas({
     ctx.restore();
   };
 
-  const drawSentinel = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+  const drawSentinel = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+  ) => {
     ctx.save();
     const pulse = Math.sin(Date.now() * 0.008) * 3 + 11;
 
@@ -729,7 +749,13 @@ export default function GameCanvas({
     // Sparkles
     ctx.fillStyle = "#ffffff";
     ctx.beginPath();
-    ctx.arc(px + TILE_SIZE / 2 - 2, py + TILE_SIZE / 2 - 2, 1.5, 0, Math.PI * 2);
+    ctx.arc(
+      px + TILE_SIZE / 2 - 2,
+      py + TILE_SIZE / 2 - 2,
+      1.5,
+      0,
+      Math.PI * 2,
+    );
     ctx.fill();
 
     ctx.restore();
@@ -739,12 +765,18 @@ export default function GameCanvas({
     ctx: CanvasRenderingContext2D,
     px: number,
     py: number,
-    active: boolean
+    active: boolean,
   ) => {
     ctx.save();
     ctx.fillStyle = "#334155";
     ctx.beginPath();
-    ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE / 2 - 10, 0, Math.PI * 2);
+    ctx.arc(
+      px + TILE_SIZE / 2,
+      py + TILE_SIZE / 2,
+      TILE_SIZE / 2 - 10,
+      0,
+      Math.PI * 2,
+    );
     ctx.fill();
 
     // Metal rim
@@ -795,7 +827,7 @@ export default function GameCanvas({
       TILE_SIZE / 4,
       0,
       0,
-      Math.PI * 2
+      Math.PI * 2,
     );
     ctx.fill();
 
@@ -810,7 +842,7 @@ export default function GameCanvas({
       TILE_SIZE / 4,
       0,
       0,
-      Math.PI * 2
+      Math.PI * 2,
     );
     ctx.stroke();
 
@@ -851,7 +883,7 @@ export default function GameCanvas({
     ctx: CanvasRenderingContext2D,
     px: number,
     py: number,
-    active: boolean
+    active: boolean,
   ) => {
     ctx.save();
     // Border Plate
@@ -905,7 +937,11 @@ export default function GameCanvas({
     ctx.restore();
   };
 
-  const drawCrystal = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+  const drawCrystal = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+  ) => {
     ctx.save();
     const bounce = Math.sin(Date.now() * 0.009) * 3;
     const cx = px + TILE_SIZE / 2;
@@ -940,7 +976,7 @@ export default function GameCanvas({
     ctx: CanvasRenderingContext2D,
     px: number,
     py: number,
-    active: boolean
+    active: boolean,
   ) => {
     ctx.save();
     // Flag pole
@@ -968,7 +1004,11 @@ export default function GameCanvas({
     ctx.restore();
   };
 
-  const drawHammer = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+  const drawHammer = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+  ) => {
     ctx.save();
     const bounce = Math.sin(Date.now() * 0.007) * 2;
     const cx = px + TILE_SIZE / 2;
@@ -999,7 +1039,7 @@ export default function GameCanvas({
     px: number,
     py: number,
     direction: "up" | "down" | "left" | "right",
-    isMoving: boolean
+    isMoving: boolean,
   ) => {
     ctx.save();
 
@@ -1062,7 +1102,14 @@ export default function GameCanvas({
     }
 
     // Draw Main Body / Helmet
-    const bodyGrad = ctx.createRadialGradient(cx - 4, cy - 4, 3, cx, cy, bodyRadius);
+    const bodyGrad = ctx.createRadialGradient(
+      cx - 4,
+      cy - 4,
+      3,
+      cx,
+      cy,
+      bodyRadius,
+    );
     bodyGrad.addColorStop(0, "#f8fafc"); // White metal
     bodyGrad.addColorStop(1, "#cbd5e1"); // Silver metallic shadow
     ctx.fillStyle = bodyGrad;
