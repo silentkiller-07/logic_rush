@@ -40,6 +40,11 @@ export default function GameCanvas({
   const gridHeight = grid?.length ?? 10;
   const gridWidth = grid?.[0]?.length ?? 10;
 
+  const isWall = (x: number, y: number): boolean => {
+    if (x < 0 || x >= gridWidth || y < 0 || y >= gridHeight) return true;
+    return grid[y]?.[x] === 1;
+  };
+
   // Viewport dimensions (centered on player, dynamic based on container size)
   const viewportWidth = size.width / TILE_SIZE;
   const viewportHeight = size.height / TILE_SIZE;
@@ -411,83 +416,168 @@ export default function GameCanvas({
     ty: number,
     theme: number,
   ) => {
+    ctx.save();
+
+    // Deterministic pseudo-random noise value for tile variation details
+    const noiseVal = Math.abs(Math.sin(tx * 12.9898 + ty * 78.233) * 43758.5453) % 1.0;
+
+    let baseColor = "#090d16";
+    let detailColor = "#131b2c";
+
     switch (theme) {
-      case 2: // Coral Temple - Dark Teal
-        ctx.fillStyle = "#0c2330";
-        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        // Grid pattern
-        ctx.strokeStyle = "#103142";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
-        // Seaweed pebbles details
-        if ((tx + ty) % 7 === 0) {
-          ctx.fillStyle = "rgba(6, 182, 212, 0.15)";
-          ctx.beginPath();
-          ctx.arc(px + 12, py + 20, 2, 0, Math.PI * 2);
-          ctx.arc(px + 28, py + 14, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      case 2: // Coral Temple - Sandy Teal
+        baseColor = "#0b1d28";
+        detailColor = "#122a3a";
         break;
-
-      case 3: // Forgotten Mines - Earth brown
-        ctx.fillStyle = "#1e140f";
-        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        ctx.strokeStyle = "#271b14";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
-        // Wooden support track details
-        if (ty % 4 === 0 && tx % 2 === 0) {
-          ctx.fillStyle = "#271c14";
-          ctx.fillRect(px, py + TILE_SIZE / 2 - 2, TILE_SIZE, 4);
-        }
+      case 3: // Forgotten Mines - Dusty Earth brown
+        baseColor = "#1a100b";
+        detailColor = "#261912";
         break;
-
-      case 4: // Gatekeeper's Vault - Dark blue grid
-        ctx.fillStyle = "#070b12";
-        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        ctx.strokeStyle = "#111827";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
-        // Glowing dot
-        if ((tx * ty) % 11 === 4) {
-          ctx.fillStyle = "rgba(6, 182, 212, 0.25)";
-          ctx.fillRect(px + TILE_SIZE / 2 - 1, py + TILE_SIZE / 2 - 1, 2, 2);
-        }
+      case 4: // Gatekeeper's Vault - Dark Tech Slate
+        baseColor = "#040712";
+        detailColor = "#0a1024";
         break;
-
-      case 5: // Grand Escape - Lush Forest
-        ctx.fillStyle = "#062817";
-        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        ctx.strokeStyle = "#083a21";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
-        // Leaf patches
-        if ((tx + ty) % 5 === 2) {
-          ctx.fillStyle = "rgba(74, 222, 128, 0.12)";
-          ctx.beginPath();
-          ctx.arc(px + 16, py + 16, 4, 0, Math.PI * 2);
-          ctx.arc(px + 22, py + 22, 3, 0, Math.PI * 2);
-          ctx.fill();
-        }
+      case 5: // Grand Escape - Forest Grass
+        baseColor = "#052312";
+        detailColor = "#0c361d";
         break;
-
       case 1:
-      default: // Cave/Ruin - Slate 950
-        ctx.fillStyle = "#090d16";
-        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-        ctx.strokeStyle = "#131b2c";
-        ctx.lineWidth = 1;
-        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
-        // Brick cracks
-        if ((tx + ty) % 6 === 1) {
-          ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
-          ctx.beginPath();
-          ctx.moveTo(px + 4, py + 4);
-          ctx.lineTo(px + 20, py + 28);
-          ctx.stroke();
-        }
+      default: // Cave/Ruin - Slate Dark
+        baseColor = "#090d16";
+        detailColor = "#131b2c";
         break;
     }
+
+    // Fill base tile
+    ctx.fillStyle = baseColor;
+    ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+
+    // Render path details and organic texture variations
+    ctx.fillStyle = detailColor;
+    ctx.strokeStyle = detailColor;
+    ctx.lineWidth = 1;
+
+    if (theme === 2) {
+      if (noiseVal < 0.12) {
+        // Red coral shells
+        ctx.fillStyle = "rgba(244, 63, 94, 0.4)";
+        ctx.beginPath();
+        ctx.arc(px + 14, py + 16, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (noiseVal < 0.35) {
+        // Sand ripples
+        ctx.beginPath();
+        ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, 7, 0.3, Math.PI - 0.3);
+        ctx.stroke();
+      } else if (noiseVal < 0.55) {
+        // Aquatic glow points
+        ctx.fillStyle = "rgba(34, 211, 238, 0.15)";
+        ctx.beginPath();
+        ctx.arc(px + 8, py + 10, 1.5, 0, Math.PI * 2);
+        ctx.arc(px + 26, py + 24, 2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (theme === 3) {
+      if (noiseVal < 0.22) {
+        // Horizontal wooden track planks
+        ctx.fillStyle = "rgba(39, 25, 18, 0.6)";
+        ctx.fillRect(px, py + 10, TILE_SIZE, 5);
+        ctx.fillRect(px, py + 24, TILE_SIZE, 5);
+      } else if (noiseVal < 0.45) {
+        // Crumbles of coal rocks
+        ctx.fillStyle = "#090604";
+        ctx.fillRect(px + 10, py + 12, 2.5, 2.5);
+        ctx.fillRect(px + 22, py + 26, 3, 2.5);
+      }
+    } else if (theme === 4) {
+      if (noiseVal < 0.25) {
+        // Vertical neon circuit line
+        ctx.strokeStyle = "rgba(6, 182, 212, 0.25)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px + TILE_SIZE / 2, py);
+        ctx.lineTo(px + TILE_SIZE / 2, py + TILE_SIZE);
+        ctx.stroke();
+      } else if (noiseVal < 0.45) {
+        // Horizontal neon circuit line
+        ctx.strokeStyle = "rgba(6, 182, 212, 0.25)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px, py + TILE_SIZE / 2);
+        ctx.lineTo(px + TILE_SIZE, py + TILE_SIZE / 2);
+        ctx.stroke();
+      }
+    } else if (theme === 5) {
+      if (noiseVal < 0.15) {
+        // Forest flowers
+        ctx.fillStyle = "#fbbf24"; // yellow flower
+        ctx.beginPath();
+        ctx.arc(px + 12, py + 14, 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#f87171"; // red flower
+        ctx.beginPath();
+        ctx.arc(px + 24, py + 22, 2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (noiseVal < 0.45) {
+        // Leaf patches
+        ctx.fillStyle = "rgba(22, 101, 52, 0.5)";
+        ctx.beginPath();
+        ctx.arc(px + 10, py + 12, 2.5, 0, Math.PI * 2);
+        ctx.arc(px + 14, py + 15, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else {
+      if (noiseVal < 0.25) {
+        // Cracked floor bricks overlay
+        ctx.strokeStyle = "rgba(17, 24, 39, 0.4)";
+        ctx.beginPath();
+        ctx.moveTo(px + 5, py + 6);
+        ctx.lineTo(px + 18, py + 18);
+        ctx.lineTo(px + TILE_SIZE - 6, py + 20);
+        ctx.stroke();
+      } else if (noiseVal < 0.5) {
+        // Loose stone debris
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(px + 8, py + 14, 3, 3);
+        ctx.fillRect(px + 26, py + 22, 4, 3);
+      }
+    }
+
+    // DRAW NATURAL WALL DROP SHADOWS FOR ENHANCED 3D DEPTH
+    // Shadow cast downwards from top wall
+    if (isWall(tx, ty - 1)) {
+      const grad = ctx.createLinearGradient(px, py, px, py + 16);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0.75)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(px, py, TILE_SIZE, 16);
+    }
+    // Shadow cast rightwards from left wall
+    if (isWall(tx - 1, ty)) {
+      const grad = ctx.createLinearGradient(px, py, px + 12, py);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0.65)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(px, py, 12, TILE_SIZE);
+    }
+    // Shadow cast leftwards from right wall
+    if (isWall(tx + 1, ty)) {
+      const grad = ctx.createLinearGradient(px + TILE_SIZE - 12, py, px + TILE_SIZE, py);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0.65)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(px + TILE_SIZE - 12, py, 12, TILE_SIZE);
+    }
+    // Shadow cast upwards from bottom wall
+    if (isWall(tx, ty + 1)) {
+      const grad = ctx.createLinearGradient(px, py + TILE_SIZE - 10, px, py + TILE_SIZE);
+      grad.addColorStop(0, "rgba(0, 0, 0, 0)");
+      grad.addColorStop(1, "rgba(0, 0, 0, 0.55)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(px, py + TILE_SIZE - 10, TILE_SIZE, 10);
+    }
+
+    ctx.restore();
   };
 
   const drawWall = (
@@ -499,104 +589,207 @@ export default function GameCanvas({
     theme: number,
   ) => {
     ctx.save();
-    let grad = ctx.createLinearGradient(px, py, px + TILE_SIZE, py + TILE_SIZE);
+
+    // Autotiling neighbor checks
+    const u = isWall(tx, ty - 1);
+    const d = isWall(tx, ty + 1);
+    const l = isWall(tx - 1, ty);
+    const r = isWall(tx + 1, ty);
+
+    let topColor = "#4b5563";
+    let topHighlightColor = "#94a3b8";
+    let topShadowColor = "#374151";
+    let frontColor = "#1f2937";
+    let frontOutlineColor = "#111827";
 
     switch (theme) {
-      case 2: // Coral Temple - Blue/Teal blocks with coral cracks
-        grad.addColorStop(0, "#0891b2");
-        grad.addColorStop(1, "#0369a1");
-        ctx.fillStyle = grad;
-        ctx.fillRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
-
-        // Highlight
-        ctx.strokeStyle = "#22d3ee";
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
-
-        // Coral detail
-        ctx.strokeStyle = "#f43f5e";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(px + 10, py + TILE_SIZE - 4);
-        ctx.lineTo(px + 20, py + 20);
-        ctx.lineTo(px + TILE_SIZE - 10, py + 24);
-        ctx.stroke();
+      case 2: // Coral Temple - Glowing Aquamarine Reef
+        topColor = "#0891b2";
+        topHighlightColor = "#22d3ee";
+        topShadowColor = "#0e7490";
+        frontColor = "#0c4a6e";
+        frontOutlineColor = "#082f49";
         break;
 
-      case 3: // Forgotten Mines - Wooden logs & coal rock
-        grad.addColorStop(0, "#574130");
-        grad.addColorStop(1, "#271b12");
-        ctx.fillStyle = grad;
-        ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-
-        // Scaffold frame look
-        ctx.strokeStyle = "#78350f";
-        ctx.lineWidth = 3;
-        ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
-        ctx.beginPath();
-        ctx.moveTo(px + 4, py + 4);
-        ctx.lineTo(px + TILE_SIZE - 4, py + TILE_SIZE - 4);
-        ctx.moveTo(px + TILE_SIZE - 4, py + 4);
-        ctx.lineTo(px + 4, py + TILE_SIZE - 4);
-        ctx.stroke();
+      case 3: // Forgotten Mines - Scaffolded Timber and Rock
+        topColor = "#5c4033";
+        topHighlightColor = "#8d6e63";
+        topShadowColor = "#3e2723";
+        frontColor = "#271510";
+        frontOutlineColor = "#170a06";
         break;
 
-      case 4: // Gatekeeper's Vault - Metallic panel with neon cyber trim
-        grad.addColorStop(0, "#374151");
-        grad.addColorStop(1, "#1f2937");
-        ctx.fillStyle = grad;
-        ctx.fillRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
-
-        // Neon outline
-        ctx.strokeStyle = "#06b6d4";
-        ctx.shadowBlur = 8;
-        ctx.shadowColor = "#06b6d4";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
-        ctx.shadowBlur = 0;
-
-        // Rivets
-        ctx.fillStyle = "#9ca3af";
-        ctx.fillRect(px + 6, py + 6, 2, 2);
-        ctx.fillRect(px + TILE_SIZE - 8, py + 6, 2, 2);
-        ctx.fillRect(px + 6, py + TILE_SIZE - 8, 2, 2);
-        ctx.fillRect(px + TILE_SIZE - 8, py + TILE_SIZE - 8, 2, 2);
+      case 4: // Gatekeeper's Vault - Metallic Cyber Panel
+        topColor = "#1f2937";
+        topHighlightColor = "#4b5563";
+        topShadowColor = "#111827";
+        frontColor = "#0f172a";
+        frontOutlineColor = "#020617";
         break;
 
-      case 5: // Grand Escape - Forest Hedgerow / Foliage
-        grad.addColorStop(0, "#15803d");
-        grad.addColorStop(1, "#14532d");
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.roundRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4, 8);
-        ctx.fill();
-
-        // Foliage texture arcs
-        ctx.strokeStyle = "#4ade80";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(px + 16, py + 16, 8, 0, Math.PI);
-        ctx.arc(px + 32, py + 24, 6, Math.PI, 0);
-        ctx.stroke();
+      case 5: // Grand Escape - Thick Green Canopy
+        topColor = "#166534";
+        topHighlightColor = "#22c55e";
+        topShadowColor = "#14532d";
+        frontColor = "#0f3a1d";
+        frontOutlineColor = "#092211";
         break;
 
       case 1:
-      default: // Ruined Outpost - Dark rugged dungeon stone
-        grad.addColorStop(0, "#4b5563");
-        grad.addColorStop(1, "#111827");
-        ctx.fillStyle = grad;
-        ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-
-        // Brick pattern overlay
-        ctx.strokeStyle = "#1f2937";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
-        ctx.beginPath();
-        ctx.moveTo(px + 4, py + TILE_SIZE / 2);
-        ctx.lineTo(px + TILE_SIZE - 4, py + TILE_SIZE / 2);
-        ctx.stroke();
+      default: // Cave/Ruin - Slate Dungeon Bricks
+        topColor = "#4b5563";
+        topHighlightColor = "#94a3b8";
+        topShadowColor = "#374151";
+        frontColor = "#1f2937";
+        frontOutlineColor = "#111827";
         break;
     }
+
+    // 3D perspective wall rendering:
+    // If there is floor below (i.e. !d), draw wall top on the upper 28px
+    // and draw the vertical front face on the bottom 12px.
+    // If there is another wall below (i.e. d), draw the top face for the full 40px.
+    const topHeight = d ? TILE_SIZE : 28;
+    const frontHeight = TILE_SIZE - topHeight;
+
+    // Draw Top Face
+    const topGrad = ctx.createLinearGradient(px, py, px, py + topHeight);
+    topGrad.addColorStop(0, topHighlightColor);
+    topGrad.addColorStop(0.2, topColor);
+    topGrad.addColorStop(1, topShadowColor);
+    ctx.fillStyle = topGrad;
+    ctx.fillRect(px, py, TILE_SIZE, topHeight);
+
+    // Render detailed textures on top face to look like pixel-art tiles
+    if (theme === 5) {
+      // Leaf canopy tufts
+      ctx.fillStyle = "rgba(34, 197, 94, 0.25)";
+      ctx.beginPath();
+      ctx.arc(px + 12, py + 10, 6, 0, Math.PI * 2);
+      ctx.arc(px + 28, py + 12, 7, 0, Math.PI * 2);
+      ctx.arc(px + 18, py + 22, 6, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = "rgba(74, 222, 128, 0.25)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(px + 16, py + 12, 8, 0.6, Math.PI - 0.6);
+      ctx.stroke();
+    } else if (theme === 4) {
+      // Tech metal panels and glowing circuits
+      ctx.strokeStyle = "rgba(6, 182, 212, 0.4)";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, topHeight - 6);
+
+      // Micro bolts/rivets
+      ctx.fillStyle = topHighlightColor;
+      ctx.fillRect(px + 5, py + 5, 2, 2);
+      ctx.fillRect(px + TILE_SIZE - 7, py + 5, 2, 2);
+      if (topHeight > 20) {
+        ctx.fillRect(px + 5, py + topHeight - 7, 2, 2);
+        ctx.fillRect(px + TILE_SIZE - 7, py + topHeight - 7, 2, 2);
+      }
+    } else if (theme === 3) {
+      // Wooden struts and beam connectors
+      ctx.strokeStyle = "#78350f";
+      ctx.lineWidth = 2.5;
+
+      if (!u) { // horizontal scaffolding beam
+        ctx.fillStyle = "#854d0e";
+        ctx.fillRect(px, py + 1, TILE_SIZE, 4);
+        ctx.strokeRect(px, py + 1, TILE_SIZE, 4);
+      }
+      if (!l) { // left timber post
+        ctx.fillStyle = "#854d0e";
+        ctx.fillRect(px + 1, py, 4, topHeight);
+        ctx.strokeRect(px + 1, py, 4, topHeight);
+      }
+      if (!r) { // right timber post
+        ctx.fillStyle = "#854d0e";
+        ctx.fillRect(px + TILE_SIZE - 5, py, 4, topHeight);
+        ctx.strokeRect(px + TILE_SIZE - 5, py, 4, topHeight);
+      }
+      if (!u && !d && !l && !r) { // diagonal crossbar on solo block
+        ctx.beginPath();
+        ctx.moveTo(px + 4, py + 4);
+        ctx.lineTo(px + TILE_SIZE - 4, py + topHeight - 4);
+        ctx.stroke();
+      }
+    } else {
+      // Classic bricks running bond joints
+      ctx.strokeStyle = "rgba(0, 0, 0, 0.25)";
+      ctx.lineWidth = 1.5;
+      
+      // Horizontal seam
+      ctx.beginPath();
+      ctx.moveTo(px, py + topHeight / 2);
+      ctx.lineTo(px + TILE_SIZE, py + topHeight / 2);
+      ctx.stroke();
+
+      // Vertical seams
+      ctx.beginPath();
+      ctx.moveTo(px + TILE_SIZE / 2, py);
+      ctx.lineTo(px + TILE_SIZE / 2, py + topHeight / 2);
+      ctx.moveTo(px + TILE_SIZE / 4, py + topHeight / 2);
+      ctx.lineTo(px + TILE_SIZE / 4, py + topHeight);
+      ctx.moveTo(px + (3 * TILE_SIZE) / 4, py + topHeight / 2);
+      ctx.lineTo(px + (3 * TILE_SIZE) / 4, py + topHeight);
+      ctx.stroke();
+
+      // Crack detail using coordinate hash
+      const noiseVal = Math.abs(Math.sin(tx * 17.3 + ty * 29.7)) % 1;
+      if (theme === 1 && noiseVal < 0.35) {
+        ctx.strokeStyle = "rgba(34, 197, 94, 0.35)"; // moss/vines
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px + 8, py + 3);
+        ctx.lineTo(px + 16, py + 10);
+        ctx.lineTo(px + 12, py + topHeight - 3);
+        ctx.stroke();
+      }
+    }
+
+    // Draw Vertical 3D Drop Front Face
+    if (frontHeight > 0) {
+      ctx.fillStyle = frontColor;
+      ctx.fillRect(px, py + topHeight, TILE_SIZE, frontHeight);
+
+      // Detail accents on vertical face
+      if (theme === 5) {
+        // Tree trunks
+        ctx.fillStyle = "#271510";
+        ctx.fillRect(px + TILE_SIZE / 2 - 3, py + topHeight, 6, frontHeight);
+      } else if (theme === 4) {
+        // Futuristic cooling vents
+        ctx.fillStyle = "rgba(0,0,0,0.5)";
+        ctx.fillRect(px + 4, py + topHeight + 2, TILE_SIZE - 8, frontHeight - 4);
+      } else {
+        // Dark vertical mortar lines
+        ctx.fillStyle = frontOutlineColor;
+        ctx.fillRect(px, py + topHeight, 1, frontHeight);
+        ctx.fillRect(px + TILE_SIZE - 1, py + topHeight, 1, frontHeight);
+        ctx.fillRect(px + TILE_SIZE / 2, py + topHeight, 1.5, frontHeight);
+      }
+    }
+
+    // Top edge highlight line for extra crispness
+    ctx.strokeStyle = topHighlightColor;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (!u) {
+      ctx.moveTo(px, py + 1);
+      ctx.lineTo(px + TILE_SIZE, py + 1);
+    }
+    if (!l) {
+      ctx.moveTo(px + 1, py);
+      ctx.lineTo(px + 1, py + topHeight);
+    }
+    if (!r) {
+      ctx.moveTo(px + TILE_SIZE - 1, py);
+      ctx.lineTo(px + TILE_SIZE - 1, py + topHeight);
+    }
+    ctx.stroke();
+
     ctx.restore();
   };
 
