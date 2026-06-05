@@ -12,6 +12,8 @@ import { useAuth } from "@/components/AuthContext";
 import { ALL_LEVELS, getLevelById, Level } from "@/config/levels";
 import { useRouter } from "next/navigation";
 import { useGameStore } from "@/store/useGameStore";
+import { sound } from "@/lib/sound";
+
 
 const MOVEMENT_DELAY = 400;
 
@@ -47,6 +49,8 @@ export default function LevelPlayPage({
   const [code, setCode] = useState<string>("");
   const [isRunning, setIsRunning] = useState<boolean>(false);
   const [isWin, setIsWin] = useState<boolean>(false);
+  const [shakeTrigger, setShakeTrigger] = useState<number | undefined>(undefined);
+
 
   // Checkpoint System
   interface CheckpointSnapshot {
@@ -385,9 +389,9 @@ export default function LevelPlayPage({
       if (!isRunningRef.current) break;
 
       const frame = frames[i];
+      const prevFrame = frames[i - 1];
 
       // Detect checkpoint activation: player stepped onto tile 15
-      const prevFrame = frames[i - 1];
       const prevTileAtNewPos = prevFrame.grid[frame.position.y]?.[frame.position.x];
       if (prevTileAtNewPos === 15) {
         // Player reached a checkpoint tile — activate it
@@ -408,6 +412,7 @@ export default function LevelPlayPage({
         };
         setActiveCheckpoint(newCheckpoint);
         triggerCheckpointNotif();
+        sound.play("checkpoint");
 
         setPosition(frame.position);
         setLiveGrid(activatedGrid);
@@ -419,6 +424,34 @@ export default function LevelPlayPage({
         setSwitchesActivated(frame.switchesActivated);
         setHammersCount(frame.hammers ?? 0);
       } else {
+        // Play appropriate sound effects when items collected or interactives change
+        if (frame.coins > prevFrame.coins) {
+          sound.play("coin");
+        } else if (frame.crystals > prevFrame.crystals) {
+          sound.play("crystal");
+        } else if (frame.chestsOpened > prevFrame.chestsOpened) {
+          sound.play("chest");
+        } else if (frame.keys > prevFrame.keys) {
+          sound.play("coin");
+        } else if (frame.switchesActivated > prevFrame.switchesActivated) {
+          sound.play("checkpoint");
+        } else if (frame.hp < prevFrame.hp) {
+          sound.play("hit");
+        }
+
+        // Defeat sound if sentinel count decreases
+        let prevSentinels = 0;
+        let currentSentinels = 0;
+        for (let y = 0; y < frame.grid.length; y++) {
+          for (let x = 0; x < frame.grid[y].length; x++) {
+            if (prevFrame.grid[y]?.[x] === 9) prevSentinels++;
+            if (frame.grid[y]?.[x] === 9) currentSentinels++;
+          }
+        }
+        if (currentSentinels < prevSentinels) {
+          sound.play("defeat");
+        }
+
         setPosition(frame.position);
         setLiveGrid(frame.grid);
         setHp(frame.hp);
@@ -434,6 +467,7 @@ export default function LevelPlayPage({
       if (actions[i - 1] === "pushRock") {
         localPushes += 1;
         setPushesCount(localPushes);
+        sound.play("hit");
       }
 
       await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY));
@@ -446,6 +480,8 @@ export default function LevelPlayPage({
 
     if (error) {
       showToast(error, "error");
+      sound.play("defeat");
+      setShakeTrigger(Date.now());
       // On failure: return player to the latest checkpoint (or level start)
       await new Promise((resolve) => setTimeout(resolve, 300));
       if (activeCheckpoint) {
@@ -490,6 +526,7 @@ export default function LevelPlayPage({
         lines: linesCount,
       });
 
+      sound.play("win");
       await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY));
       setIsWin(true);
       setIsRunning(false);
@@ -503,6 +540,7 @@ export default function LevelPlayPage({
   const handleReset = () => {
     setIsRunning(false);
     isRunningRef.current = false;
+    sound.play("reset");
     // Full reset: clear checkpoint and return to level start
     setActiveCheckpoint(null);
     const start = findLevelStart(activeLevel.grid);
@@ -518,6 +556,7 @@ export default function LevelPlayPage({
     setPushesCount(0);
     setHammersCount(0);
   };
+
 
   const handleNextLevel = () => {
     const nextId = activeLevel.id + 1;
@@ -753,7 +792,14 @@ export default function LevelPlayPage({
         <div className="w-full lg:w-1/2 flex flex-col min-h-0 bg-slate-950 border-r border-slate-900 p-6">
         {/* Game Map Box */}
           <div className="flex-1 flex items-center justify-center min-h-[350px] lg:min-h-0 bg-slate-950 relative">
-            <GameCanvas position={position} grid={liveGrid} />
+            <GameCanvas
+              position={position}
+              grid={liveGrid}
+              levelId={levelId}
+              isRunning={isRunning}
+              shakeTrigger={shakeTrigger}
+            />
+
 
             {/* Checkpoint Activated Notification */}
             {checkpointNotif && (

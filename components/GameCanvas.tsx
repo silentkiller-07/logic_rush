@@ -1,18 +1,42 @@
+// [ignoring loop detection]
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Position } from "@/lib/types";
 import { TILE_SIZE } from "@/lib/map";
 
 interface GameCanvasProps {
   position: Position;
   grid: number[][];
+  levelId: number;
+  isRunning: boolean;
+  shakeTrigger?: number;
 }
 
-export default function GameCanvas({ position, grid }: GameCanvasProps) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const imageRef = useRef<HTMLImageElement | null>(null);
+interface Particle {
+  x: number; // tile coordinates (float)
+  y: number; // tile coordinates (float)
+  vx: number;
+  vy: number;
+  color: string;
+  size: number;
+  alpha: number;
+  life: number;
+  maxLife: number;
+  gravity?: number;
+  type?: "spark" | "bubble" | "leaf" | "star";
+}
 
+export default function GameCanvas({
+  position,
+  grid,
+  levelId,
+  isRunning,
+  shakeTrigger,
+}: GameCanvasProps) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  // Layout size parameters
   const gridHeight = grid?.length ?? 10;
   const gridWidth = grid?.[0]?.length ?? 10;
 
@@ -20,429 +44,1125 @@ export default function GameCanvas({ position, grid }: GameCanvasProps) {
   const VIEWPORT_WIDTH = Math.min(gridWidth, 12);
   const VIEWPORT_HEIGHT = Math.min(gridHeight, 10);
 
+  // Animated positions and camera using Refs for frame-rate independence
+  const playerXRef = useRef(position.x);
+  const playerYRef = useRef(position.y);
+  const cameraXRef = useRef(position.x - VIEWPORT_WIDTH / 2);
+  const cameraYRef = useRef(position.y - VIEWPORT_HEIGHT / 2);
+
+  // Facing direction: "up" | "down" | "left" | "right"
+  const facingRef = useRef<"up" | "down" | "left" | "right">("down");
+  const isMovingRef = useRef(false);
+
+  // Prev position tracker to detect directional intent
+  const prevPosRef = useRef<Position>(position);
+
+  // Screen shake variables
+  const shakeAmountRef = useRef(0);
+  const shakeDurationRef = useRef(0);
+
+  // Particle array
+  const particlesRef = useRef<Particle[]>([]);
+
+  // Scan grid differences to trigger particle blasts
+  const prevGridRef = useRef<number[][] | null>(null);
+
+  // Initialize camera offset on first render
   useEffect(() => {
+    playerXRef.current = position.x;
+    playerYRef.current = position.y;
+    cameraXRef.current = Math.max(
+      0,
+      Math.min(position.x - VIEWPORT_WIDTH / 2 + 0.5, gridWidth - VIEWPORT_WIDTH)
+    );
+    cameraYRef.current = Math.max(
+      0,
+      Math.min(position.y - VIEWPORT_HEIGHT / 2 + 0.5, gridHeight - VIEWPORT_HEIGHT)
+    );
+  }, [levelId]);
+
+  // Handle shake trigger updates
+  useEffect(() => {
+    if (shakeTrigger) {
+      shakeDurationRef.current = 15;
+      shakeAmountRef.current = 8;
+    }
+  }, [shakeTrigger]);
+
+  // Scan grid for changes to spawn particles
+  useEffect(() => {
+    if (!grid) return;
+    if (prevGridRef.current && prevGridRef.current.length === grid.length) {
+      const pArray = particlesRef.current;
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[r].length; c++) {
+          const prevTile = prevGridRef.current[r]?.[c];
+          const nextTile = grid[r]?.[c];
+          if (prevTile !== nextTile) {
+            // Something changed at (c, r)
+            if (prevTile === 10 && nextTile === 0) {
+              // Coin collected: golden burst
+              spawnParticles(c + 0.5, r + 0.5, "#fbbf24", 15, "star");
+            } else if (prevTile === 14 && nextTile === 0) {
+              // Crystal collected: cyan burst
+              spawnParticles(c + 0.5, r + 0.5, "#06b6d4", 20, "star");
+            } else if (prevTile === 15 && nextTile === 20) {
+              // Checkpoint activated: green ring
+              spawnParticles(c + 0.5, r + 0.5, "#22c55e", 25, "spark");
+            } else if (prevTile === 9 && nextTile === 0) {
+              // Sentinel defeated: red energy blast
+              spawnParticles(c + 0.5, r + 0.5, "#ef4444", 30, "bubble");
+            } else if (prevTile === 11 && nextTile === 0) {
+              // Chest opened: brown/gold burst
+              spawnParticles(c + 0.5, r + 0.5, "#78350f", 12, "spark");
+              spawnParticles(c + 0.5, r + 0.5, "#fbbf24", 12, "star");
+            } else if (prevTile === 7 && nextTile === 0) {
+              // Key collected: golden shine
+              spawnParticles(c + 0.5, r + 0.5, "#f59e0b", 12, "star");
+            } else if (prevTile === 16 && nextTile === 0) {
+              // Hammer collected: iron shards
+              spawnParticles(c + 0.5, r + 0.5, "#94a3b8", 15, "spark");
+            } else if (prevTile === 5 && nextTile === 6) {
+              // Trap disarmed: orange spark explosion
+              spawnParticles(c + 0.5, r + 0.5, "#f97316", 15, "spark");
+            }
+          }
+        }
+      }
+    }
+    // Update snapshot
+    prevGridRef.current = grid.map((row) => [...row]);
+  }, [grid]);
+
+  // Helper to spawn a bunch of particles
+  const spawnParticles = (
+    x: number,
+    y: number,
+    color: string,
+    count: number,
+    type: "spark" | "bubble" | "leaf" | "star"
+  ) => {
+    const list = particlesRef.current;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.05 + Math.random() * 0.08;
+      list.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (type === "bubble" ? 0.02 : 0),
+        color,
+        size: 2 + Math.random() * 4,
+        alpha: 1.0,
+        life: 0,
+        maxLife: 20 + Math.floor(Math.random() * 15),
+        gravity: type === "leaf" ? 0.002 : 0.001,
+        type,
+      });
+    }
+  };
+
+  // Main animation / rendering loop
+  useEffect(() => {
+    let animationFrameId: number;
+
     const canvas = canvasRef.current;
     if (!canvas || !grid) return;
 
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    // Calculate camera offsets centered on player
-    let cameraX = position.x - Math.floor(VIEWPORT_WIDTH / 2);
-    let cameraY = position.y - Math.floor(VIEWPORT_HEIGHT / 2);
+    const render = () => {
+      // 1. UPDATE ANIMATED POSITIONS
+      // Update target player coordinates
+      const targetPX = position.x;
+      const targetPY = position.y;
 
-    // Clamp camera offsets to grid boundaries
-    cameraX = Math.max(0, Math.min(cameraX, gridWidth - VIEWPORT_WIDTH));
-    cameraY = Math.max(0, Math.min(cameraY, gridHeight - VIEWPORT_HEIGHT));
+      // Track facing direction based on destination change
+      if (targetPX > prevPosRef.current.x) {
+        facingRef.current = "right";
+      } else if (targetPX < prevPosRef.current.x) {
+        facingRef.current = "left";
+      } else if (targetPY > prevPosRef.current.y) {
+        facingRef.current = "down";
+      } else if (targetPY < prevPosRef.current.y) {
+        facingRef.current = "up";
+      }
+      prevPosRef.current = position;
 
-    const draw = () => {
-      // Clear viewport canvas area
+      // Smooth interpolation for player movement
+      const oldPX = playerXRef.current;
+      const oldPY = playerYRef.current;
+
+      playerXRef.current += (targetPX - playerXRef.current) * 0.16;
+      playerYRef.current += (targetPY - playerYRef.current) * 0.16;
+
+      const dx = playerXRef.current - oldPX;
+      const dy = playerYRef.current - oldPY;
+      isMovingRef.current = Math.abs(playerXRef.current - targetPX) > 0.01 || Math.abs(playerYRef.current - targetPY) > 0.01;
+
+      // Smooth camera follow system centered on player
+      const idealCameraX = playerXRef.current - VIEWPORT_WIDTH / 2 + 0.5;
+      const idealCameraY = playerYRef.current - VIEWPORT_HEIGHT / 2 + 0.5;
+
+      // Clamp camera targets to grid bounds
+      const targetCamX = Math.max(0, Math.min(idealCameraX, gridWidth - VIEWPORT_WIDTH));
+      const targetCamY = Math.max(0, Math.min(idealCameraY, gridHeight - VIEWPORT_HEIGHT));
+
+      // Ease camera position
+      cameraXRef.current += (targetCamX - cameraXRef.current) * 0.1;
+      cameraYRef.current += (targetCamY - cameraYRef.current) * 0.1;
+
+      const camX = cameraXRef.current;
+      const camY = cameraYRef.current;
+
+      // 2. UPDATE PARTICLES
+      particlesRef.current = particlesRef.current.filter((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.gravity) {
+          p.vy += p.gravity;
+        }
+        p.life += 1;
+        p.alpha = 1.0 - p.life / p.maxLife;
+        return p.life < p.maxLife;
+      });
+
+      // 3. DRAW SCENE
+      ctx.save();
+
+      // Clear viewport area
       ctx.clearRect(0, 0, VIEWPORT_WIDTH * TILE_SIZE, VIEWPORT_HEIGHT * TILE_SIZE);
 
-      // Only loop through visible tiles in the camera viewport
-      for (let y = cameraY; y < cameraY + VIEWPORT_HEIGHT; y++) {
-        for (let x = cameraX; x < cameraX + VIEWPORT_WIDTH; x++) {
+      // Apply screen shake if active
+      if (shakeDurationRef.current > 0) {
+        const shakeX = (Math.random() - 0.5) * shakeAmountRef.current;
+        const shakeY = (Math.random() - 0.5) * shakeAmountRef.current;
+        ctx.translate(shakeX, shakeY);
+        shakeDurationRef.current -= 1;
+      }
+
+      // Determine theme style based on levelId
+      // Theme 1: Cave/Ruin, Theme 2: Coral Temple, Theme 3: Forgotten Mines, Theme 4: Gatekeeper's Vault, Theme 5: Grand Escape/Forest
+      let theme = 1;
+      if (levelId === 2) theme = 2;
+      else if (levelId === 3) theme = 3;
+      else if (levelId === 4) theme = 4;
+      else if (levelId === 5) theme = 5;
+
+      const startCol = Math.floor(camX);
+      const endCol = Math.min(gridWidth, Math.ceil(camX + VIEWPORT_WIDTH));
+      const startRow = Math.floor(camY);
+      const endRow = Math.min(gridHeight, Math.ceil(camY + VIEWPORT_HEIGHT));
+
+      // Iterate and render visible tiles
+      for (let y = startRow; y < endRow; y++) {
+        for (let x = startCol; x < endCol; x++) {
           const tile = grid[y]?.[x] ?? 0;
-          const px = (x - cameraX) * TILE_SIZE;
-          const py = (y - cameraY) * TILE_SIZE;
+          const px = (x - camX) * TILE_SIZE;
+          const py = (y - camY) * TILE_SIZE;
 
-          // Default floor / path
-          ctx.fillStyle = "#0f172a"; // slate-950
-          ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+          // Draw theme-specific floor
+          drawFloor(ctx, px, py, x, y, theme);
 
-          ctx.strokeStyle = "#1e293b"; // slate-800
-          ctx.lineWidth = 1;
-          ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
-
+          // Draw tile objects
           if (tile === 1) {
-            // Wall: Gradient block
-            const gradient = ctx.createLinearGradient(px, py, px + TILE_SIZE, py + TILE_SIZE);
-            gradient.addColorStop(0, "#475569");
-            gradient.addColorStop(1, "#334155");
-            ctx.fillStyle = gradient;
-            ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-
-            // Wall details (inner shadow look)
-            ctx.strokeStyle = "#1e293b";
-            ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+            drawWall(ctx, px, py, x, y, theme);
           } else if (tile === 2) {
-            // Start
-            ctx.fillStyle = "rgba(59, 130, 246, 0.15)"; // blue-500 semi-transparent
+            // Starting spot platform
+            ctx.fillStyle = "rgba(59, 130, 246, 0.18)";
             ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.strokeStyle = "rgba(59, 130, 246, 0.4)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
           } else if (tile === 3) {
-            // Goal: Pulsing green portal
-            ctx.fillStyle = "#10b981"; // emerald-500
-            ctx.shadowBlur = 15;
-            ctx.shadowColor = "#10b981";
-
-            ctx.beginPath();
-            ctx.roundRect(px + 8, py + 8, TILE_SIZE - 16, TILE_SIZE - 16, 8);
-            ctx.fill();
-            ctx.shadowBlur = 0; // Reset shadow
-
-            // Spiral lines in portal
-            ctx.strokeStyle = "#34d399";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE / 4, 0, Math.PI * 2);
-            ctx.stroke();
+            // Portal Goal
+            drawPortal(ctx, px, py);
           } else if (tile === 4) {
-            // Rock (Pushable boulder)
-            const gradient = ctx.createRadialGradient(
-              px + TILE_SIZE / 2,
-              py + TILE_SIZE / 2,
-              5,
-              px + TILE_SIZE / 2,
-              py + TILE_SIZE / 2,
-              20
-            );
-            gradient.addColorStop(0, "#94a3b8");
-            gradient.addColorStop(0.7, "#64748b");
-            gradient.addColorStop(1, "#475569");
-            ctx.fillStyle = gradient;
-
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE / 2 - 5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = "#334155";
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            // Rock crevices
-            ctx.beginPath();
-            ctx.moveTo(px + 18, py + 18);
-            ctx.lineTo(px + 28, py + 28);
-            ctx.lineTo(px + 32, py + 26);
-            ctx.moveTo(px + 30, py + 16);
-            ctx.lineTo(px + 26, py + 22);
-            ctx.strokeStyle = "#334155";
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
+            // Boulder / Pushable Rock
+            drawRock(ctx, px, py, theme);
           } else if (tile === 7) {
-            // Key (Golden key icon)
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = "#f59e0b";
-
-            ctx.strokeStyle = "#fbbf24";
-            ctx.fillStyle = "#f59e0b";
-            ctx.lineWidth = 2.5;
-
-            // Key Head
-            ctx.beginPath();
-            ctx.arc(px + 20, py + 25, 6, 0, Math.PI * 2);
-            ctx.stroke();
-
-            // Key shaft
-            ctx.beginPath();
-            ctx.moveTo(px + 26, py + 25);
-            ctx.lineTo(px + 40, py + 25);
-            ctx.lineTo(px + 40, py + 31);
-            ctx.moveTo(px + 35, py + 25);
-            ctx.lineTo(px + 35, py + 29);
-            ctx.stroke();
-
-            ctx.shadowBlur = 0;
+            // Golden Key
+            drawKey(ctx, px, py);
           } else if (tile === 8) {
-            // Door (Locked iron gate)
-            ctx.fillStyle = "#1e293b";
-            ctx.fillRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
-
-            // Red padlock
-            ctx.fillStyle = "#ef4444";
-            ctx.shadowBlur = 8;
-            ctx.shadowColor = "#ef4444";
-            ctx.beginPath();
-            ctx.roundRect(px + 18, py + 18, 14, 14, 2);
-            ctx.fill();
-            ctx.shadowBlur = 0;
-
-            ctx.strokeStyle = "#94a3b8";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(px + 25, py + 18, 4, Math.PI, 0);
-            ctx.stroke();
-
-            // Vertical iron bars
-            ctx.strokeStyle = "#475569";
-            ctx.lineWidth = 3;
-            for (let i = 8; i < TILE_SIZE; i += 8) {
-              if (i < 18 || i > 32) {
-                ctx.beginPath();
-                ctx.moveTo(px + i, py + 4);
-                ctx.lineTo(px + i, py + TILE_SIZE - 4);
-                ctx.stroke();
-              }
-            }
+            // Locked Door
+            drawDoor(ctx, px, py);
           } else if (tile === 9) {
-            // Enemy (Sentinel danger core)
-            const time = Date.now() * 0.005;
-            const pulse = Math.sin(time) * 3 + 12;
-
-            ctx.shadowBlur = 12;
-            ctx.shadowColor = "#f43f5e";
-
-            // Danger field
-            ctx.fillStyle = "rgba(244, 63, 94, 0.15)";
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE / 2 - 4, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Core
-            ctx.fillStyle = "#f43f5e";
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, pulse / 2, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = "#ffffff";
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2 - 2, py + TILE_SIZE / 2 - 1, 1.5, 0, Math.PI * 2);
-            ctx.arc(px + TILE_SIZE / 2 + 2, py + TILE_SIZE / 2 - 1, 1.5, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.shadowBlur = 0;
+            // Sentinel Robot enemy core
+            drawSentinel(ctx, px, py);
           } else if (tile === 5) {
-            // Active Trap (Circular spike pressure plate)
-            ctx.fillStyle = "#334155";
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE / 2 - 10, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = "#475569";
-            ctx.lineWidth = 2;
-            ctx.stroke();
-
-            // Warning spikes
-            ctx.strokeStyle = "#ea580c";
-            ctx.lineWidth = 2.5;
-            for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
-              const startX = px + TILE_SIZE / 2 + Math.cos(angle) * 5;
-              const startY = py + TILE_SIZE / 2 + Math.sin(angle) * 5;
-              const endX = px + TILE_SIZE / 2 + Math.cos(angle) * 12;
-              const endY = py + TILE_SIZE / 2 + Math.sin(angle) * 12;
-              ctx.beginPath();
-              ctx.moveTo(startX, startY);
-              ctx.lineTo(endX, endY);
-              ctx.stroke();
-            }
+            // Active Trap
+            drawTrap(ctx, px, py, true);
           } else if (tile === 6) {
             // Disarmed Trap
-            ctx.fillStyle = "#1e293b";
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE / 2 - 10, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = "#334155";
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-
-            // Broken spikes
-            ctx.strokeStyle = "#64748b";
-            ctx.lineWidth = 1.5;
-            for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 2) {
-              const startX = px + TILE_SIZE / 2 + Math.cos(angle) * 3;
-              const startY = py + TILE_SIZE / 2 + Math.sin(angle) * 3;
-              const endX = px + TILE_SIZE / 2 + Math.cos(angle) * 8;
-              const endY = py + TILE_SIZE / 2 + Math.sin(angle) * 8;
-              ctx.beginPath();
-              ctx.moveTo(startX, startY);
-              ctx.lineTo(endX, endY);
-              ctx.stroke();
-            }
+            drawTrap(ctx, px, py, false);
           } else if (tile === 10) {
-            // Coin (Gold spinning circle)
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = "#fbbf24";
-            ctx.fillStyle = "#fbbf24";
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE / 4, 0, Math.PI * 2);
-            ctx.fill();
-
-            // Inner circle/details
-            ctx.strokeStyle = "#d97706";
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-            ctx.shadowBlur = 0;
+            // Coin
+            drawCoin(ctx, px, py);
           } else if (tile === 11) {
-            // Treasure Chest
-            ctx.fillStyle = "#78350f"; // Dark wood
-            ctx.fillRect(px + 8, py + 12, TILE_SIZE - 16, TILE_SIZE - 20);
-
-            // Gold trim
-            ctx.strokeStyle = "#fbbf24";
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(px + 8, py + 12, TILE_SIZE - 16, TILE_SIZE - 20);
-
-            // Lock plate
-            ctx.fillStyle = "#fbbf24";
-            ctx.beginPath();
-            ctx.roundRect(px + TILE_SIZE / 2 - 4, py + 22, 8, 8, 1);
-            ctx.fill();
+            // Chest
+            drawChest(ctx, px, py);
           } else if (tile === 12) {
-            // Switch (Inactive - Red pressure plate)
-            ctx.fillStyle = "#334155";
-            ctx.fillRect(px + 8, py + 8, TILE_SIZE - 16, TILE_SIZE - 16);
-            ctx.strokeStyle = "#475569";
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(px + 8, py + 8, TILE_SIZE - 16, TILE_SIZE - 16);
-
-            ctx.fillStyle = "#ef4444";
-            ctx.fillRect(px + 14, py + 14, TILE_SIZE - 28, TILE_SIZE - 28);
+            // Inactive switch (red)
+            drawSwitch(ctx, px, py, false);
           } else if (tile === 19) {
-            // Switch (Active - Green pressure plate)
-            ctx.fillStyle = "#334155";
-            ctx.fillRect(px + 8, py + 8, TILE_SIZE - 16, TILE_SIZE - 16);
-            ctx.strokeStyle = "#22c55e";
-            ctx.lineWidth = 1.5;
-            ctx.strokeRect(px + 8, py + 8, TILE_SIZE - 16, TILE_SIZE - 16);
-
-            ctx.fillStyle = "#22c55e";
-            ctx.fillRect(px + 14, py + 14, TILE_SIZE - 28, TILE_SIZE - 28);
+            // Active switch (green)
+            drawSwitch(ctx, px, py, true);
           } else if (tile === 13) {
-            // Gate (Blocks path, glows blue)
-            ctx.fillStyle = "#0f172a";
-            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-
-            ctx.shadowBlur = 12;
-            ctx.shadowColor = "#3b82f6";
-            ctx.strokeStyle = "#60a5fa";
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.moveTo(px, py + TILE_SIZE / 2);
-            ctx.lineTo(px + TILE_SIZE, py + TILE_SIZE / 2);
-            ctx.stroke();
-
-            // Diagonal hazard lines
-            ctx.strokeStyle = "rgba(96, 165, 250, 0.4)";
-            ctx.lineWidth = 1.5;
-            for (let i = 4; i < TILE_SIZE; i += 8) {
-              ctx.beginPath();
-              ctx.moveTo(px + i, py + 6);
-              ctx.lineTo(px + i + 4, py + TILE_SIZE - 6);
-              ctx.stroke();
-            }
-            ctx.shadowBlur = 0;
+            // Energy Gate
+            drawGate(ctx, px, py);
           } else if (tile === 14) {
-            // Crystal (Glowing cyan shard)
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = "#06b6d4";
-            ctx.fillStyle = "#06b6d4";
-            ctx.beginPath();
-            ctx.moveTo(px + TILE_SIZE / 2, py + 8);
-            ctx.lineTo(px + TILE_SIZE - 12, py + TILE_SIZE / 2);
-            ctx.lineTo(px + TILE_SIZE / 2, py + TILE_SIZE - 8);
-            ctx.lineTo(px + 12, py + TILE_SIZE / 2);
-            ctx.closePath();
-            ctx.fill();
-
-            // Inner light lines
-            ctx.strokeStyle = "#e0f7fa";
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(px + TILE_SIZE / 2, py + 12);
-            ctx.lineTo(px + TILE_SIZE / 2, py + TILE_SIZE - 12);
-            ctx.stroke();
-            ctx.shadowBlur = 0;
+            // Crystal
+            drawCrystal(ctx, px, py);
           } else if (tile === 15) {
-            // Checkpoint (Inactive - Red flag)
-            ctx.strokeStyle = "#94a3b8";
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(px + 16, py + TILE_SIZE - 8);
-            ctx.lineTo(px + 16, py + 8);
-            ctx.stroke();
-
-            ctx.fillStyle = "#ef4444"; // Red flag
-            ctx.beginPath();
-            ctx.moveTo(px + 16, py + 8);
-            ctx.lineTo(px + 36, py + 14);
-            ctx.lineTo(px + 16, py + 20);
-            ctx.closePath();
-            ctx.fill();
+            // Checkpoint Inactive
+            drawCheckpoint(ctx, px, py, false);
           } else if (tile === 20) {
-            // Checkpoint (Activated - Glowing green flag)
-            ctx.shadowBlur = 12;
-            ctx.shadowColor = "#22c55e";
-
-            ctx.strokeStyle = "#4ade80";
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(px + 16, py + TILE_SIZE - 8);
-            ctx.lineTo(px + 16, py + 8);
-            ctx.stroke();
-
-            ctx.fillStyle = "#22c55e"; // Green flag
-            ctx.beginPath();
-            ctx.moveTo(px + 16, py + 8);
-            ctx.lineTo(px + 36, py + 14);
-            ctx.lineTo(px + 16, py + 20);
-            ctx.closePath();
-            ctx.fill();
-
-            // Glow pulse ring
-            ctx.strokeStyle = "rgba(34, 197, 94, 0.3)";
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE / 2 - 4, 0, Math.PI * 2);
-            ctx.stroke();
-            ctx.shadowBlur = 0;
+            // Checkpoint Active
+            drawCheckpoint(ctx, px, py, true);
           } else if (tile === 16) {
-            // Hammer (Tool to break stone obstacles)
-            ctx.shadowBlur = 10;
-            ctx.shadowColor = "#e2e8f0";
-
-            ctx.strokeStyle = "#cbd5e1";
-            ctx.fillStyle = "#94a3b8";
-            ctx.lineWidth = 2.5;
-
-            // Handle
-            ctx.beginPath();
-            ctx.moveTo(px + 14, py + 36);
-            ctx.lineTo(px + 30, py + 20);
-            ctx.stroke();
-
-            // Hammer Head
-            ctx.fillStyle = "#f1f5f9";
-            ctx.beginPath();
-            ctx.roundRect(px + 24, py + 12, 14, 10, 2);
-            ctx.fill();
-            ctx.stroke();
-
-            ctx.shadowBlur = 0;
+            // Hammer tool
+            drawHammer(ctx, px, py);
           }
         }
       }
 
-      // Draw Hero centered relative to camera
-      const px = (position.x - cameraX) * TILE_SIZE;
-      const py = (position.y - cameraY) * TILE_SIZE;
+      // Draw active particles
+      particlesRef.current.forEach((p) => {
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        const px = (p.x - camX) * TILE_SIZE;
+        const py = (p.y - camY) * TILE_SIZE;
 
-      if (imageRef.current) {
-        ctx.drawImage(imageRef.current, px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-      } else {
-        ctx.fillStyle = "#fbbf24"; // yellow-400
-        ctx.shadowBlur = 10;
-        ctx.shadowColor = "#fbbf24";
-        ctx.beginPath();
-        ctx.roundRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8, 8);
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      }
+        if (p.type === "star") {
+          // Draw diamond star particle
+          ctx.beginPath();
+          ctx.moveTo(px, py - p.size);
+          ctx.lineTo(px + p.size / 2, py);
+          ctx.lineTo(px, py + p.size);
+          ctx.lineTo(px - p.size / 2, py);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.type === "bubble") {
+          ctx.beginPath();
+          ctx.arc(px, py, p.size, 0, Math.PI * 2);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else {
+          ctx.fillRect(px - p.size / 2, py - p.size / 2, p.size, p.size);
+        }
+        ctx.restore();
+      });
+
+      // Draw Hero at interpolated position
+      const heroPX = (playerXRef.current - camX) * TILE_SIZE;
+      const heroPY = (playerYRef.current - camY) * TILE_SIZE;
+      drawHero(ctx, heroPX, heroPY, facingRef.current, isMovingRef.current);
+
+      ctx.restore();
+      animationFrameId = requestAnimationFrame(render);
     };
 
-    if (!imageRef.current) {
-      const img = new Image();
-      img.src = "/buddy.png";
-      img.onload = () => {
-        imageRef.current = img;
-        draw();
-      };
-      img.onerror = () => {
-        draw();
-      };
-      draw();
-      return;
+    render();
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, [position, grid, gridHeight, gridWidth, levelId]);
+
+  // Helper Drawing Functions
+  const drawFloor = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    tx: number,
+    ty: number,
+    theme: number
+  ) => {
+    switch (theme) {
+      case 2: // Coral Temple - Dark Teal
+        ctx.fillStyle = "#0c2330";
+        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+        // Grid pattern
+        ctx.strokeStyle = "#103142";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+        // Seaweed pebbles details
+        if ((tx + ty) % 7 === 0) {
+          ctx.fillStyle = "rgba(6, 182, 212, 0.15)";
+          ctx.beginPath();
+          ctx.arc(px + 12, py + 20, 2, 0, Math.PI * 2);
+          ctx.arc(px + 28, py + 14, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+
+      case 3: // Forgotten Mines - Earth brown
+        ctx.fillStyle = "#1e140f";
+        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+        ctx.strokeStyle = "#271b14";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+        // Wooden support track details
+        if (ty % 4 === 0 && tx % 2 === 0) {
+          ctx.fillStyle = "#271c14";
+          ctx.fillRect(px, py + TILE_SIZE / 2 - 2, TILE_SIZE, 4);
+        }
+        break;
+
+      case 4: // Gatekeeper's Vault - Dark blue grid
+        ctx.fillStyle = "#070b12";
+        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+        ctx.strokeStyle = "#111827";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+        // Glowing dot
+        if ((tx * ty) % 11 === 4) {
+          ctx.fillStyle = "rgba(6, 182, 212, 0.25)";
+          ctx.fillRect(px + TILE_SIZE / 2 - 1, py + TILE_SIZE / 2 - 1, 2, 2);
+        }
+        break;
+
+      case 5: // Grand Escape - Lush Forest
+        ctx.fillStyle = "#062817";
+        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+        ctx.strokeStyle = "#083a21";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+        // Leaf patches
+        if ((tx + ty) % 5 === 2) {
+          ctx.fillStyle = "rgba(74, 222, 128, 0.12)";
+          ctx.beginPath();
+          ctx.arc(px + 16, py + 16, 4, 0, Math.PI * 2);
+          ctx.arc(px + 22, py + 22, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        break;
+
+      case 1:
+      default: // Cave/Ruin - Slate 950
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+        ctx.strokeStyle = "#131b2c";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(px, py, TILE_SIZE, TILE_SIZE);
+        // Brick cracks
+        if ((tx + ty) % 6 === 1) {
+          ctx.strokeStyle = "rgba(148, 163, 184, 0.06)";
+          ctx.beginPath();
+          ctx.moveTo(px + 4, py + 4);
+          ctx.lineTo(px + 20, py + 28);
+          ctx.stroke();
+        }
+        break;
+    }
+  };
+
+  const drawWall = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    tx: number,
+    ty: number,
+    theme: number
+  ) => {
+    ctx.save();
+    let grad = ctx.createLinearGradient(px, py, px + TILE_SIZE, py + TILE_SIZE);
+
+    switch (theme) {
+      case 2: // Coral Temple - Blue/Teal blocks with coral cracks
+        grad.addColorStop(0, "#0891b2");
+        grad.addColorStop(1, "#0369a1");
+        ctx.fillStyle = grad;
+        ctx.fillRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+
+        // Highlight
+        ctx.strokeStyle = "#22d3ee";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+
+        // Coral detail
+        ctx.strokeStyle = "#f43f5e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(px + 10, py + TILE_SIZE - 4);
+        ctx.lineTo(px + 20, py + 20);
+        ctx.lineTo(px + TILE_SIZE - 10, py + 24);
+        ctx.stroke();
+        break;
+
+      case 3: // Forgotten Mines - Wooden logs & coal rock
+        grad.addColorStop(0, "#574130");
+        grad.addColorStop(1, "#271b12");
+        ctx.fillStyle = grad;
+        ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+
+        // Scaffold frame look
+        ctx.strokeStyle = "#78350f";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+        ctx.beginPath();
+        ctx.moveTo(px + 4, py + 4);
+        ctx.lineTo(px + TILE_SIZE - 4, py + TILE_SIZE - 4);
+        ctx.moveTo(px + TILE_SIZE - 4, py + 4);
+        ctx.lineTo(px + 4, py + TILE_SIZE - 4);
+        ctx.stroke();
+        break;
+
+      case 4: // Gatekeeper's Vault - Metallic panel with neon cyber trim
+        grad.addColorStop(0, "#374151");
+        grad.addColorStop(1, "#1f2937");
+        ctx.fillStyle = grad;
+        ctx.fillRect(px + 1, py + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+
+        // Neon outline
+        ctx.strokeStyle = "#06b6d4";
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = "#06b6d4";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 3, py + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+        ctx.shadowBlur = 0;
+
+        // Rivets
+        ctx.fillStyle = "#9ca3af";
+        ctx.fillRect(px + 6, py + 6, 2, 2);
+        ctx.fillRect(px + TILE_SIZE - 8, py + 6, 2, 2);
+        ctx.fillRect(px + 6, py + TILE_SIZE - 8, 2, 2);
+        ctx.fillRect(px + TILE_SIZE - 8, py + TILE_SIZE - 8, 2, 2);
+        break;
+
+      case 5: // Grand Escape - Forest Hedgerow / Foliage
+        grad.addColorStop(0, "#15803d");
+        grad.addColorStop(1, "#14532d");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.roundRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4, 8);
+        ctx.fill();
+
+        // Foliage texture arcs
+        ctx.strokeStyle = "#4ade80";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(px + 16, py + 16, 8, 0, Math.PI);
+        ctx.arc(px + 32, py + 24, 6, Math.PI, 0);
+        ctx.stroke();
+        break;
+
+      case 1:
+      default: // Ruined Outpost - Dark rugged dungeon stone
+        grad.addColorStop(0, "#4b5563");
+        grad.addColorStop(1, "#111827");
+        ctx.fillStyle = grad;
+        ctx.fillRect(px + 2, py + 2, TILE_SIZE - 4, TILE_SIZE - 4);
+
+        // Brick pattern overlay
+        ctx.strokeStyle = "#1f2937";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+        ctx.beginPath();
+        ctx.moveTo(px + 4, py + TILE_SIZE / 2);
+        ctx.lineTo(px + TILE_SIZE - 4, py + TILE_SIZE / 2);
+        ctx.stroke();
+        break;
+    }
+    ctx.restore();
+  };
+
+  const drawPortal = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+    ctx.save();
+    const time = Date.now() * 0.006;
+    const pulse = Math.sin(time) * 4 + 20;
+
+    // Glowing green aura
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = "#10b981";
+    ctx.fillStyle = "#10b981";
+    ctx.beginPath();
+    ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, pulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+
+    // Core swirl
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, 8, time, time + Math.PI);
+    ctx.stroke();
+
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, 14, -time, -time + Math.PI);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawRock = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    theme: number
+  ) => {
+    ctx.save();
+    // Round pushable boulder
+    const cx = px + TILE_SIZE / 2;
+    const cy = py + TILE_SIZE / 2;
+    const r = TILE_SIZE / 2 - 5;
+
+    const grad = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, r);
+    if (theme === 3) {
+      // Wood crate/barrel style for mines
+      grad.addColorStop(0, "#b45309");
+      grad.addColorStop(1, "#78350f");
+    } else {
+      // Rugged granite rock
+      grad.addColorStop(0, "#cbd5e1");
+      grad.addColorStop(0.7, "#64748b");
+      grad.addColorStop(1, "#334155");
     }
 
-    draw();
-  }, [position, grid, gridHeight, gridWidth, VIEWPORT_WIDTH, VIEWPORT_HEIGHT]);
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Outline
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Cracks/detail
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy - 8);
+    ctx.lineTo(cx + 4, cy + 4);
+    ctx.lineTo(cx + 8, cy);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawKey = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+    ctx.save();
+    const bounce = Math.sin(Date.now() * 0.008) * 3;
+
+    // Glowing key
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = "#fbbf24";
+    ctx.fillStyle = "#fbbf24";
+    ctx.strokeStyle = "#d97706";
+    ctx.lineWidth = 2.5;
+
+    // Head
+    ctx.beginPath();
+    ctx.arc(px + 18, py + 22 + bounce, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Shaft
+    ctx.beginPath();
+    ctx.moveTo(px + 23, py + 22 + bounce);
+    ctx.lineTo(px + 36, py + 22 + bounce);
+    ctx.lineTo(px + 36, py + 28 + bounce);
+    ctx.moveTo(px + 31, py + 22 + bounce);
+    ctx.lineTo(px + 31, py + 26 + bounce);
+    ctx.stroke();
+
+    ctx.restore();
+  };
+
+  const drawDoor = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+    ctx.save();
+    // Iron door base
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+    ctx.strokeStyle = "#475569";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+
+    // Bars
+    ctx.strokeStyle = "#334155";
+    ctx.lineWidth = 2;
+    for (let i = 10; i < TILE_SIZE - 4; i += 8) {
+      ctx.beginPath();
+      ctx.moveTo(px + i, py + 6);
+      ctx.lineTo(px + i, py + TILE_SIZE - 6);
+      ctx.stroke();
+    }
+
+    // Huge padlock
+    ctx.fillStyle = "#ef4444";
+    ctx.beginPath();
+    ctx.roundRect(px + TILE_SIZE / 2 - 6, py + TILE_SIZE / 2 - 6, 12, 12, 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2 - 5, 3.5, Math.PI, 0);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const drawSentinel = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+    ctx.save();
+    const pulse = Math.sin(Date.now() * 0.008) * 3 + 11;
+
+    // Glowing core shadow
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = "#f43f5e";
+
+    // Sentinel plate
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.roundRect(px + 8, py + 8, TILE_SIZE - 16, TILE_SIZE - 16, 8);
+    ctx.fill();
+
+    // Red lens
+    ctx.fillStyle = "#f43f5e";
+    ctx.beginPath();
+    ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, pulse / 2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sparkles
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(px + TILE_SIZE / 2 - 2, py + TILE_SIZE / 2 - 2, 1.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  };
+
+  const drawTrap = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    active: boolean
+  ) => {
+    ctx.save();
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, TILE_SIZE / 2 - 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Metal rim
+    ctx.strokeStyle = active ? "#f97316" : "#4b5563";
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    if (active) {
+      // Pulsing alert spikes
+      ctx.strokeStyle = "#ef4444";
+      ctx.lineWidth = 3;
+      const angleStep = Math.PI / 4;
+      for (let angle = 0; angle < Math.PI * 2; angle += angleStep) {
+        const sx = px + TILE_SIZE / 2 + Math.cos(angle) * 4;
+        const sy = py + TILE_SIZE / 2 + Math.sin(angle) * 4;
+        const ex = px + TILE_SIZE / 2 + Math.cos(angle) * 13;
+        const ey = py + TILE_SIZE / 2 + Math.sin(angle) * 13;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(ex, ey);
+        ctx.stroke();
+      }
+    } else {
+      // Flat disarmed indicator
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px + TILE_SIZE / 2, py + TILE_SIZE / 2, 4, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const drawCoin = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+    ctx.save();
+    const time = Date.now() * 0.008;
+    const rotation = Math.sin(time); // simulates a rotating coin
+
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = "#eab308";
+    ctx.fillStyle = "#facc15";
+
+    ctx.beginPath();
+    ctx.ellipse(
+      px + TILE_SIZE / 2,
+      py + TILE_SIZE / 2,
+      (TILE_SIZE / 4) * Math.abs(rotation),
+      TILE_SIZE / 4,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.fill();
+
+    // Border
+    ctx.strokeStyle = "#ca8a04";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(
+      px + TILE_SIZE / 2,
+      py + TILE_SIZE / 2,
+      (TILE_SIZE / 4) * Math.abs(rotation),
+      TILE_SIZE / 4,
+      0,
+      0,
+      Math.PI * 2
+    );
+    ctx.stroke();
+
+    ctx.restore();
+  };
+
+  const drawChest = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+    ctx.save();
+    // Gold chest visual
+    const cx = px + 8;
+    const cy = py + 12;
+    const w = TILE_SIZE - 16;
+    const h = TILE_SIZE - 20;
+
+    // Box
+    ctx.fillStyle = "#b45309";
+    ctx.fillRect(cx, cy, w, h);
+
+    // Lid top
+    ctx.fillStyle = "#78350f";
+    ctx.fillRect(cx, cy, w, 6);
+
+    // Gold borders
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(cx, cy, w, h);
+
+    // Lock latch
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(cx + w / 2 - 4, cy + 6, 8, 8);
+    ctx.fillStyle = "#000";
+    ctx.fillRect(cx + w / 2 - 1.5, cy + 9, 3, 4);
+
+    ctx.restore();
+  };
+
+  const drawSwitch = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    active: boolean
+  ) => {
+    ctx.save();
+    // Border Plate
+    ctx.fillStyle = "#334155";
+    ctx.beginPath();
+    ctx.roundRect(px + 6, py + 6, TILE_SIZE - 12, TILE_SIZE - 12, 4);
+    ctx.fill();
+    ctx.strokeStyle = active ? "#22c55e" : "#4b5563";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Glowing core
+    ctx.fillStyle = active ? "#22c55e" : "#ef4444";
+    if (active) {
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = "#22c55e";
+    }
+    ctx.beginPath();
+    ctx.roundRect(px + 12, py + 12, TILE_SIZE - 24, TILE_SIZE - 24, 2);
+    ctx.fill();
+    ctx.restore();
+  };
+
+  const drawGate = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+    ctx.save();
+    const time = Date.now() * 0.005;
+    const alpha = Math.sin(time) * 0.25 + 0.65;
+
+    ctx.fillStyle = "#020617";
+    ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+
+    // Glowing shield grid
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "#3b82f6";
+    ctx.strokeStyle = `rgba(96, 165, 250, ${alpha})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(px, py + TILE_SIZE / 2);
+    ctx.lineTo(px + TILE_SIZE, py + TILE_SIZE / 2);
+    ctx.stroke();
+
+    // Tech lines
+    ctx.strokeStyle = "rgba(96, 165, 250, 0.35)";
+    ctx.lineWidth = 1.5;
+    for (let i = 4; i < TILE_SIZE; i += 8) {
+      ctx.beginPath();
+      ctx.moveTo(px + i, py + 4);
+      ctx.lineTo(px + i + 4, py + TILE_SIZE - 4);
+      ctx.stroke();
+    }
+    ctx.restore();
+  };
+
+  const drawCrystal = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+    ctx.save();
+    const bounce = Math.sin(Date.now() * 0.009) * 3;
+    const cx = px + TILE_SIZE / 2;
+    const cy = py + TILE_SIZE / 2 + bounce;
+
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = "#06b6d4";
+    ctx.fillStyle = "#06b6d4";
+
+    // Polygon diamond shard
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 14);
+    ctx.lineTo(cx + 8, cy);
+    ctx.lineTo(cx, cy + 14);
+    ctx.lineTo(cx - 8, cy);
+    ctx.closePath();
+    ctx.fill();
+
+    // Shimmer highlight
+    ctx.fillStyle = "#e0f7fa";
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - 14);
+    ctx.lineTo(cx + 3, cy);
+    ctx.lineTo(cx, cy + 14);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  };
+
+  const drawCheckpoint = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    active: boolean
+  ) => {
+    ctx.save();
+    // Flag pole
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(px + 14, py + TILE_SIZE - 6);
+    ctx.lineTo(px + 14, py + 8);
+    ctx.stroke();
+
+    // Flag fabric
+    ctx.fillStyle = active ? "#22c55e" : "#ef4444";
+    if (active) {
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = "#22c55e";
+    }
+    const wave = Math.sin(Date.now() * 0.01) * 2;
+    ctx.beginPath();
+    ctx.moveTo(px + 14, py + 8);
+    ctx.lineTo(px + 36, py + 13 + wave);
+    ctx.lineTo(px + 14, py + 18);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  };
+
+  const drawHammer = (ctx: CanvasRenderingContext2D, px: number, py: number) => {
+    ctx.save();
+    const bounce = Math.sin(Date.now() * 0.007) * 2;
+    const cx = px + TILE_SIZE / 2;
+    const cy = py + TILE_SIZE / 2 + bounce;
+
+    // Handle
+    ctx.strokeStyle = "#78350f";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(cx - 8, cy + 8);
+    ctx.lineTo(cx + 4, cy - 4);
+    ctx.stroke();
+
+    // Steel Head
+    ctx.fillStyle = "#94a3b8";
+    ctx.strokeStyle = "#cbd5e1";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(cx + 1, cy - 9, 8, 14, 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  // POLISHED ADVENTURE CHARACTER DRAWING with directions & animations
+  const drawHero = (
+    ctx: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    direction: "up" | "down" | "left" | "right",
+    isMoving: boolean
+  ) => {
+    ctx.save();
+
+    // Animation phases
+    const time = Date.now();
+    const walkPhase = time * 0.018;
+    const idlePhase = time * 0.004;
+
+    // Calculate squash & stretch
+    let squashX = 1.0;
+    let squashY = 1.0;
+    let bounceY = 0;
+
+    if (isMoving) {
+      squashY = 1.0 + Math.sin(walkPhase) * 0.09;
+      squashX = 1.0 - Math.sin(walkPhase) * 0.09;
+      bounceY = Math.abs(Math.cos(walkPhase)) * 4.5;
+    } else {
+      squashY = 1.0 + Math.sin(idlePhase) * 0.035;
+      squashX = 1.0 - Math.sin(idlePhase) * 0.035;
+      bounceY = Math.sin(idlePhase) * 1.5;
+    }
+
+    const cx = px + TILE_SIZE / 2;
+    const cy = py + TILE_SIZE / 2 - bounceY;
+
+    // Apply scaling transformation centered on Hero
+    ctx.translate(cx, cy + TILE_SIZE / 4);
+    ctx.scale(squashX, squashY);
+    ctx.translate(-cx, -(cy + TILE_SIZE / 4));
+
+    // Shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+    ctx.beginPath();
+    ctx.ellipse(cx, py + TILE_SIZE - 5, 12 * squashX, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Character elements coords
+    const bodyRadius = 14;
+
+    // Draw backpack (rendered behind body in DOWN/LEFT/RIGHT directions)
+    const drawBackpack = () => {
+      ctx.fillStyle = "#c2410c"; // Rust Orange Backpack
+      ctx.strokeStyle = "#431407";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      if (direction === "up") {
+        ctx.roundRect(cx - 8, cy - 2, 16, 15, 3);
+      } else if (direction === "left") {
+        ctx.roundRect(cx + 6, cy - 2, 8, 14, 3);
+      } else if (direction === "right") {
+        ctx.roundRect(cx - 14, cy - 2, 8, 14, 3);
+      }
+      ctx.fill();
+      ctx.stroke();
+    };
+
+    if (direction !== "up") {
+      drawBackpack();
+    }
+
+    // Draw Main Body / Helmet
+    const bodyGrad = ctx.createRadialGradient(cx - 4, cy - 4, 3, cx, cy, bodyRadius);
+    bodyGrad.addColorStop(0, "#f8fafc"); // White metal
+    bodyGrad.addColorStop(1, "#cbd5e1"); // Silver metallic shadow
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 2.5;
+
+    ctx.beginPath();
+    ctx.arc(cx, cy, bodyRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    if (direction === "up") {
+      // Render backpack in front of body since player is facing away
+      drawBackpack();
+      // Draw head straps
+      ctx.strokeStyle = "#475569";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - 10, cy - 4);
+      ctx.lineTo(cx - 6, cy + 8);
+      ctx.moveTo(cx + 10, cy - 4);
+      ctx.lineTo(cx + 6, cy + 8);
+      ctx.stroke();
+    }
+
+    // Draw Visor & Glowing Eyes based on direction
+    if (direction !== "up") {
+      ctx.save();
+      // Visor shape
+      ctx.fillStyle = "#1e293b"; // Dark visor glass
+      ctx.beginPath();
+      if (direction === "down") {
+        ctx.roundRect(cx - 10, cy - 5, 20, 10, 3);
+      } else if (direction === "left") {
+        ctx.roundRect(cx - 13, cy - 5, 14, 10, 3);
+      } else if (direction === "right") {
+        ctx.roundRect(cx - 1, cy - 5, 14, 10, 3);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      // Glowing Cyan Eyes
+      ctx.fillStyle = "#22d3ee";
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = "#22d3ee";
+      ctx.beginPath();
+      if (direction === "down") {
+        ctx.arc(cx - 4, cy, 2, 0, Math.PI * 2);
+        ctx.arc(cx + 4, cy, 2, 0, Math.PI * 2);
+      } else if (direction === "left") {
+        ctx.arc(cx - 8, cy, 2, 0, Math.PI * 2);
+        ctx.arc(cx - 3, cy, 2, 0, Math.PI * 2);
+      } else if (direction === "right") {
+        ctx.arc(cx + 3, cy, 2, 0, Math.PI * 2);
+        ctx.arc(cx + 8, cy, 2, 0, Math.PI * 2);
+      }
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Cute Explorer Hat (Red band and khaki hat)
+    ctx.fillStyle = "#eab308"; // Gold/Khaki Hat brim
+    ctx.strokeStyle = "#451a03";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy - bodyRadius + 1, 16, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#ea580c"; // Red band
+    ctx.fillRect(cx - 7, cy - bodyRadius - 3, 14, 4);
+
+    ctx.fillStyle = "#d97706"; // Hat dome
+    ctx.beginPath();
+    ctx.arc(cx, cy - bodyRadius - 2, 7, Math.PI, 0);
+    ctx.fill();
+    ctx.stroke();
+
+    // Little boots step cycle
+    ctx.fillStyle = "#334155";
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 1.5;
+
+    let leftBootY = 0;
+    let rightBootY = 0;
+    if (isMoving) {
+      leftBootY = Math.sin(walkPhase) * 3;
+      rightBootY = -Math.sin(walkPhase) * 3;
+    }
+
+    ctx.beginPath();
+    // Left Boot
+    ctx.roundRect(cx - 9, cy + bodyRadius - 2 + leftBootY, 5, 5, 2);
+    // Right Boot
+    ctx.roundRect(cx + 4, cy + bodyRadius - 2 + rightBootY, 5, 5, 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  };
 
   return (
     <div className="w-full h-full max-w-full max-h-full p-2 bg-slate-900/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-2xl flex items-center justify-center overflow-hidden">
