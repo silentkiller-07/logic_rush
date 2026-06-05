@@ -1,5 +1,6 @@
 "use client";
 
+import React from "react";
 import { ALL_LEVELS } from "@/config/levels";
 import { useAuth } from "./AuthContext";
 
@@ -22,190 +23,175 @@ export default function LevelSelector({
       ? Math.round((completedLevels.length / ALL_LEVELS.length) * 100)
       : 0;
 
+  // Determine the current playable level (lowest unlocked level that is not completed)
+  const activeLevelId = 
+    ALL_LEVELS.find((lvl) => unlockedLevels.includes(lvl.id) && !completedLevels.includes(lvl.id))?.id ||
+    Math.max(...unlockedLevels, 1);
+
   return (
-    <div className="w-full max-w-7xl mx-auto space-y-12 px-4 py-8">
-      {/* Header and Summary stats */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6 bg-slate-900/30 p-6 md:p-8 rounded-3xl border border-slate-800/80 backdrop-blur-md">
-        <div>
-          <h2 className="text-3xl font-black text-white tracking-tight uppercase">
+    <div className="w-full max-w-6xl mx-auto space-y-8 px-4 py-6 font-sans relative z-10 selection:bg-yellow-500/30">
+      
+      {/* Header and Summary stats in a stone/dark pixel box */}
+      <div className="pixel-box p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 bg-[#0a0f1d] border-4 border-black">
+        <div className="text-center md:text-left space-y-1">
+          <h2 className="font-retro text-base sm:text-lg text-yellow-400 text-pixel-shadow-gold tracking-wider uppercase">
             Adventure Campaign
           </h2>
-          <p className="text-slate-400 text-sm mt-1 font-medium">
-            Welcome,{" "}
-            <span className="text-emerald-450 font-bold">
-              {user?.name || "Explorer"}
-            </span>
-            ! Program your way through the scrolling chambers.
+          <p className="font-retro text-[8px] sm:text-[9px] text-emerald-450 uppercase tracking-widest mt-1">
+            Welcome, <span className="text-white font-bold">{user?.name || "Explorer"}</span>! Program your escape path.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-6">
-          <div className="px-5 py-3 rounded-2xl bg-slate-950/80 border border-slate-900 text-center min-w-[100px]">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+
+        {/* Stats Blocks */}
+        <div className="flex flex-wrap justify-center items-center gap-4">
+          <div className="px-4 py-2 border-2 border-black bg-[#081a11] text-center min-w-[90px] shadow-[2px_2px_0px_#000]">
+            <span className="font-retro text-[7px] text-slate-500 uppercase tracking-wider block">
               Completed
             </span>
-            <span className="text-2xl font-black text-emerald-400">
+            <span className="font-retro text-xs text-emerald-400 block mt-1">
               {completedLevels.length}
             </span>
           </div>
-          <div className="px-5 py-3 rounded-2xl bg-slate-950/80 border border-slate-900 text-center min-w-[100px]">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
+          <div className="px-4 py-2 border-2 border-black bg-[#0f243a] text-center min-w-[90px] shadow-[2px_2px_0px_#000]">
+            <span className="font-retro text-[7px] text-slate-500 uppercase tracking-wider block">
               Unlocked
             </span>
-            <span className="text-2xl font-black text-cyan-400">
+            <span className="font-retro text-xs text-cyan-400 block mt-1">
               {unlockedLevels.length}
             </span>
           </div>
-          <div className="px-5 py-3 rounded-2xl bg-slate-950/80 border border-slate-900 text-center min-w-[100px]">
-            <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
-              Campaign
+          <div className="px-4 py-2 border-2 border-black bg-[#1f2937] text-center min-w-[90px] shadow-[2px_2px_0px_#000]">
+            <span className="font-retro text-[7px] text-slate-500 uppercase tracking-wider block">
+              Quests
             </span>
-            <span className="text-2xl font-black text-white">
-              {ALL_LEVELS.length} Quests
+            <span className="font-retro text-xs text-white block mt-1">
+              {ALL_LEVELS.length}
             </span>
           </div>
         </div>
       </div>
 
-      {/* Campaign Progress Panel */}
-      <div className="bg-slate-900/10 border border-slate-800/50 rounded-2xl p-6 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="grow w-full space-y-2">
-          <div className="flex justify-between items-center text-xs font-bold uppercase tracking-wider text-slate-400">
-            <span>Campaign Progression</span>
-            <span className="text-emerald-400 font-extrabold">
-              {progressPercent}% Completed
-            </span>
-          </div>
-          <div className="w-full h-3 bg-slate-950 border border-slate-850 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-linear-to-r from-emerald-500 via-teal-500 to-cyan-500 transition-all duration-500"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
+      {/* Progress XP Bar */}
+      <div className="pixel-box bg-[#0a0f1d] p-4 flex flex-col gap-2 border-4 border-black w-full overflow-hidden">
+        <div className="flex flex-col sm:flex-row gap-2 sm:items-center justify-between font-retro text-[9px] uppercase tracking-widest text-slate-400">
+          <span>Campaign Progression (XP)</span>
+          <span className="text-emerald-450">{progressPercent}% Completed</span>
+        </div>
+        
+        {/* Retro XP container */}
+        <div className="w-full h-6 bg-slate-950 border-2 border-black p-0.5">
+          <div
+            className="h-full bg-linear-to-r from-emerald-600 to-emerald-400 border-r-2 border-emerald-300 transition-all duration-500"
+            style={{ width: `${progressPercent}%` }}
+          />
         </div>
       </div>
 
-      {/* Level Cards Grid */}
-      <div className="space-y-6">
-        <h3 className="text-xl font-bold text-slate-200 tracking-wide uppercase">
-          Select Level
+      {/* Level Selection Cards Grid */}
+      <div className="space-y-4">
+        <h3 className="font-retro text-xs text-slate-350 tracking-wider uppercase">
+          Select Quest Chamber
         </h3>
+        
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {ALL_LEVELS.map((lvl) => {
             const isCompleted = completedLevels.includes(lvl.id);
             const isUnlocked = unlockedLevels.includes(lvl.id);
+            const isActive = lvl.id === activeLevelId;
+
+            // Box class styling
+            let boxClass = "bg-[#080d1a] border-slate-900 opacity-40 cursor-not-allowed";
+            if (isCompleted) {
+              boxClass = "bg-[#091f15] border-emerald-950 hover:bg-[#0b2b1d] cursor-pointer";
+            } else if (isActive) {
+              boxClass = "bg-[#1f1a09] border-yellow-600 hover:bg-[#2b240d] cursor-pointer shadow-[0_0_12px_rgba(250,204,21,0.15)] animate-in fade-in duration-200";
+            } else if (isUnlocked) {
+              boxClass = "bg-[#0a1424] border-slate-800 hover:bg-[#0f1d35] cursor-pointer";
+            }
 
             return (
               <button
                 key={lvl.id}
                 disabled={!isUnlocked}
                 onClick={() => onSelectLevel(lvl.id)}
-                className={`group relative text-left p-6 rounded-2xl border transition-all duration-300 flex flex-col justify-between min-h-[220px] cursor-pointer ${
-                  isCompleted
-                    ? "bg-emerald-950/20 border-emerald-500/30 hover:border-emerald-500 shadow-md shadow-emerald-950/10"
-                    : isUnlocked
-                      ? "bg-slate-900/60 border-slate-800 hover:border-cyan-500/80 hover:bg-slate-900 hover:shadow-lg hover:shadow-cyan-950/10"
-                      : "bg-slate-950/40 border-slate-900/80 opacity-50 cursor-not-allowed"
-                }`}
+                className={`group relative text-left p-5 border-4 flex flex-col justify-between min-h-[260px] transition-all shadow-[4px_4px_0px_#000000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#000000] active:translate-x-[4px] active:translate-y-[4px] active:shadow-[0px_0px_0px_#000000] ${boxClass}`}
               >
-                {/* Background glow for unlocked */}
-                {isUnlocked && !isCompleted && (
-                  <div className="absolute inset-0 bg-linear-to-tr from-cyan-500/0 to-cyan-500/5 opacity-0 group-hover:opacity-100 rounded-2xl transition-opacity duration-300 pointer-events-none" />
-                )}
+                <div className="w-full">
+                  {/* Sample Level Placeholder Image */}
+                  <div className="w-full h-24 bg-slate-950 border-2 border-black relative overflow-hidden mb-3.5 flex items-center justify-center">
+                    <div className="absolute inset-0 pixel-grid-bg opacity-15" />
+                    <img
+                      src="/buddy.png"
+                      alt="Quest Preview"
+                      className={`h-11 w-auto object-contain image-rendering-pixelated transition-transform duration-300 group-hover:scale-110 ${
+                        !isUnlocked ? "brightness-[0.25] contrast-150" : ""
+                      }`}
+                    />
+                    {/* Grid texture inside image box */}
+                    <div className="absolute top-1 left-1 font-retro text-[6px] text-slate-500 uppercase tracking-widest">
+                      PREVIEW
+                    </div>
+                  </div>
 
-                {/* Level Title and Status Icon */}
-                <div className="flex items-start justify-between w-full gap-4">
-                  <div className="min-w-0 flex-1">
-                    <span className="text-[10px] font-bold text-slate-500 tracking-wider uppercase">
+                  {/* Badge: Locked/Completed/Active */}
+                  <div className="flex items-center justify-between w-full">
+                    <span className="font-retro text-[8px] text-slate-500 uppercase tracking-widest">
                       Quest {String(lvl.id).padStart(2, "0")}
                     </span>
-                    <h4
-                      className="text-lg font-black text-slate-100 tracking-tight mt-0.5"
-                      title={lvl.name}
-                    >
-                      {lvl.name}
-                    </h4>
-                    {isUnlocked ? (
-                      <p className="text-xs font-semibold text-slate-400 mt-2 line-clamp-3 leading-relaxed">
-                        {lvl.description}
-                      </p>
-                    ) : (
-                      <p className="text-xs font-semibold text-slate-500 italic mt-2 leading-relaxed">
-                        Locked. Complete previous quest to unlock.
-                      </p>
-                    )}
+
+                    {/* Status Badge */}
+                    <div>
+                      {isCompleted ? (
+                        <span className="font-retro text-[7px] bg-emerald-500/20 text-emerald-400 border border-emerald-500 py-0.5 px-1.5 uppercase">
+                          COMPLETED
+                        </span>
+                      ) : isActive ? (
+                        <span className="font-retro text-[7px] bg-yellow-500/25 text-yellow-400 border border-yellow-500 py-0.5 px-1.5 uppercase tracking-widest animate-pulse">
+                          ACTIVE
+                        </span>
+                      ) : isUnlocked ? (
+                        <span className="font-retro text-[7px] bg-cyan-500/20 text-cyan-400 border border-cyan-500 py-0.5 px-1.5 uppercase">
+                          UNLOCKED
+                        </span>
+                      ) : (
+                        <span className="font-retro text-[7px] bg-slate-900 text-slate-500 border border-slate-700 py-0.5 px-1.5 uppercase">
+                          LOCKED
+                        </span>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Status Indicator */}
-                  <div className="shrink-0">
-                    {isCompleted ? (
-                      <div className="w-8 h-8 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={2.5}
-                          stroke="currentColor"
-                          className="w-4 h-4"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="m4.5 12.75 6 6 9-13.5"
-                          />
-                        </svg>
-                      </div>
-                    ) : isUnlocked ? (
-                      <div className="w-8 h-8 rounded-full bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 group-hover:scale-110 transition-transform">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={2.5}
-                          stroke="currentColor"
-                          className="w-4 h-4"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.347a1.125 1.125 0 0 1 0 1.972l-11.54 6.347a1.125 1.125 0 0 1-1.667-.986V5.653Z"
-                          />
-                        </svg>
-                      </div>
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-slate-950/80 border border-slate-900 flex items-center justify-center text-slate-600">
-                        <svg
-                          xmlns="http://www.w3.org/2000/svg"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                          strokeWidth={2}
-                          stroke="currentColor"
-                          className="w-4 h-4"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-                          />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
+                  {/* Title & Description */}
+                  <h4 className="font-retro text-xs text-white uppercase tracking-wider mt-3">
+                    {lvl.name}
+                  </h4>
+                  
+                  {isUnlocked ? (
+                    <p className="text-[11px] text-slate-400 mt-2 font-medium leading-relaxed line-clamp-3">
+                      {lvl.description}
+                    </p>
+                  ) : (
+                    <p className="text-[11px] text-slate-600 mt-2 font-medium italic">
+                      This level is locked. Uncover preceding scrolls.
+                    </p>
+                  )}
                 </div>
 
-                {/* Level Detail Label */}
-                <div className="w-full mt-6 flex items-center justify-between border-t border-slate-800/40 pt-4 text-slate-400">
-                  <span className="text-[10px] font-bold tracking-wider uppercase opacity-75">
+                {/* Level Footer Details */}
+                <div className="w-full mt-4 flex items-center justify-between border-t border-black/40 pt-3 text-[8px] font-retro uppercase tracking-widest text-slate-500">
+                  <span>
                     {lvl.rules.enemies || lvl.rules.traps
-                      ? "⚡ Combat & Hazards"
+                      ? "⚡ HAZARDS"
                       : lvl.rules.collectibleKeys
-                        ? "🔑 Keys & Portals"
+                        ? "🔑 KEYS"
                         : lvl.rules.pushableRocks
-                          ? "📦 Rock Manipulation"
-                          : "🗺️ Navigation"}
+                          ? "📦 ROCKS"
+                          : "🗺️ MAZE"}
                   </span>
-                  {isUnlocked && !isCompleted && (
-                    <span className="text-[10px] font-extrabold text-cyan-400 opacity-0 group-hover:opacity-100 transition-opacity duration-300 uppercase tracking-widest">
-                      Start Quest →
+                  
+                  {isUnlocked && (
+                    <span className="text-yellow-400 group-hover:underline">
+                      PLAY →
                     </span>
                   )}
                 </div>

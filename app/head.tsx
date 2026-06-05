@@ -1,7 +1,7 @@
 export default function Head() {
   return (
     <>
-      <title>Logic Rush</title>
+      <title>Logic Rush | Pixel-Art Coding Adventure</title>
       <link
         rel="icon"
         type="image/png"
@@ -23,9 +23,9 @@ export default function Head() {
           __html: JSON.stringify({
             "@context": "https://schema.org",
             "@type": "Organization",
-            name: "TEN",
-            url: "https://trawlerexpressnetwork.com",
-            logo: "https://trawlerexpressnetwork.com/favicon.ico",
+            name: "Logic Rush",
+            url: "https://logicrush.edu",
+            logo: "https://logicrush.edu/logo.png",
           }),
         }}
       />

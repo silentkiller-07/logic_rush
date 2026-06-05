@@ -15,8 +15,31 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Code Quest",
-  description: "Learn Programming Through Play",
+  title: "Logic Rush | Pixel-Art Coding Adventure",
+  description: "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
+  keywords: ["programming game", "learn coding", "javascript puzzle", "indie game", "logic rush", "pixel-art game", "retro programming"],
+  authors: [{ name: "Logic Rush Team" }],
+  openGraph: {
+    title: "Logic Rush | Pixel-Art Coding Adventure",
+    description: "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
+    url: "https://logicrush.edu",
+    siteName: "Logic Rush",
+    images: [
+      {
+        url: "/logo.png",
+        width: 800,
+        height: 600,
+        alt: "Logic Rush Logo",
+      },
+    ],
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Logic Rush | Pixel-Art Coding Adventure",
+    description: "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
+    images: ["/logo.png"],
+  },
 };
 
 export default function RootLayout({

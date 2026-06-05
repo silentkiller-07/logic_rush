@@ -1,10 +1,91 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import React, { useState, useEffect, useRef, Suspense } from "react";
 import { useAuth } from "@/components/AuthContext";
 import Navbar from "@/components/Navbar";
 import { AvatarImage, AVATAR_OPTIONS } from "@/lib/avatars";
 import { useRouter, useSearchParams } from "next/navigation";
+
+// Retro Starry Pixel Background Component
+function RetroCanvasBg() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    let animationFrameId: number;
+    let width = (canvas.width = window.innerWidth);
+    let height = (canvas.height = window.innerHeight);
+
+    // Star data: pixel blocks drifting
+    const stars: { x: number; y: number; size: number; speed: number; alpha: number }[] = [];
+    for (let i = 0; i < 45; i++) {
+      stars.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        size: Math.random() > 0.7 ? 4 : 2, // blocky pixels
+        speed: 0.15 + Math.random() * 0.35,
+        alpha: 0.3 + Math.random() * 0.7,
+      });
+    }
+
+    const handleResize = () => {
+      if (!canvas) return;
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    };
+    window.addEventListener("resize", handleResize);
+
+    const render = () => {
+      ctx.fillStyle = "#030712"; // Deep space background
+      ctx.fillRect(0, 0, width, height);
+
+      // Draw pixel grid
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.012)";
+      ctx.lineWidth = 1;
+      const gridSize = 40;
+      for (let x = 0; x < width; x += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < height; y += gridSize) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      // Draw stars as square pixel blocks
+      stars.forEach((star) => {
+        ctx.fillStyle = `rgba(250, 204, 21, ${star.alpha})`; // Golden stars
+        ctx.fillRect(star.x, star.y, star.size, star.size);
+
+        // Update position
+        star.y += star.speed;
+        if (star.y > height) {
+          star.y = -10;
+          star.x = Math.random() * width;
+        }
+      });
+
+      animationFrameId = requestAnimationFrame(render);
+    };
+
+    render();
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      cancelAnimationFrame(animationFrameId);
+    };
+  }, []);
+
+  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block pointer-events-none" />;
+}
 
 function LandingPageContent() {
   const { user, login, register, loading } = useAuth();
@@ -37,6 +118,7 @@ function LandingPageContent() {
     if (user) {
       router.push("/levels");
     } else {
+      setIsRegistering(false);
       setShowAuthModal(true);
     }
   };
@@ -65,162 +147,113 @@ function LandingPageContent() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-200 flex flex-col font-sans selection:bg-emerald-500/30">
+    <div className="h-screen w-screen overflow-hidden bg-slate-950 text-slate-200 flex flex-col font-sans relative crt-effect selection:bg-yellow-500/30">
+      {/* Scanline CRT overlay */}
+      <div className="scanlines-overlay" />
+
+      {/* Animated Pixel Starry Background */}
+      <RetroCanvasBg />
+
       <Navbar />
 
-      {/* Main Landing Area */}
-      <main className="grow flex flex-col items-center justify-center px-4 py-16 relative overflow-hidden">
-        {/* Glow Effects */}
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-emerald-500/10 blur-[120px] rounded-full pointer-events-none" />
-        <div className="absolute bottom-1/4 left-1/3 -translate-x-1/2 w-[400px] h-[400px] bg-cyan-500/10 blur-[100px] rounded-full pointer-events-none" />
-
-        <div className="max-w-4xl w-full text-center relative z-10 space-y-8">
-          {/* Header Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-900 border border-slate-800 text-xs font-semibold text-emerald-400 animate-pulse">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            V1.0.0 Stable Release
+      {/* Main Landing Area - Single Screen, No Scroll */}
+      <main className="grow flex flex-col items-center justify-center px-4 relative z-15">
+        
+        {/* Core Game Landing Frame */}
+        <div className="max-w-xl w-full text-center space-y-6 flex flex-col items-center">
+          
+          {/* Logo element with breathing anim */}
+          <div className="w-64 sm:w-80 md:w-96 select-none animate-pulse duration-3000 pointer-events-none drop-shadow-[0_10px_15px_rgba(250,204,21,0.15)]">
+            <img 
+              src="/logo.png" 
+              alt="Logic Rush Logo" 
+              className="w-full h-auto object-contain image-rendering-pixelated"
+            />
           </div>
 
-          {/* Hero Typography */}
-          <div className="space-y-4">
-            <h1 className="text-5xl md:text-7xl font-extrabold tracking-tight text-white leading-tight">
-              Master JavaScript
-              <span className="block mt-2 text-transparent bg-clip-text bg-linear-to-r from-emerald-400 via-teal-400 to-cyan-400">
-                Through Adventure
-              </span>
-            </h1>
-            <p className="max-w-2xl mx-auto text-lg md:text-xl text-slate-400 font-medium leading-relaxed">
-              Step into Code Quest! Run custom movement commands, solve logic mazes on a dynamic grid canvas, and level up your coding skills.
+          {/* Tagline block */}
+          <div className="space-y-3">
+            <h2 className="font-retro text-sm sm:text-base text-yellow-400 text-pixel-shadow-gold tracking-widest animate-bounce duration-2000">
+              CODE. EXPLORE. CONQUER.
+            </h2>
+            <p className="text-[10px] sm:text-xs text-emerald-400 font-retro uppercase tracking-wider leading-relaxed max-w-sm mx-auto">
+              Master logic and control characters in retro scroll chambers!
             </p>
           </div>
 
-          {/* Interactive Play Button */}
-          <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
+          {/* Menu Selection Buttons */}
+          <div className="pt-6 flex flex-col w-64 gap-4">
             <button
               onClick={handlePlayClick}
-              className="group relative px-8 py-4 w-full sm:w-auto text-lg font-bold text-slate-950 bg-linear-to-r from-emerald-400 to-cyan-400 rounded-2xl hover:scale-102 hover:shadow-2xl hover:shadow-emerald-400/20 active:scale-98 transition-all duration-300 cursor-pointer"
+              className="pixel-btn pixel-btn-gold py-3 text-xs w-full uppercase"
             >
-              <div className="absolute inset-0 w-full h-full rounded-2xl bg-white opacity-0 group-hover:opacity-10 transition-opacity" />
-              <span className="flex items-center justify-center gap-2">
-                {user ? "Continue Adventure" : "Play Now"}
-                <svg
-                  xmlns="http://www.w3.org/2050/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={2.5}
-                  stroke="currentColor"
-                  className="w-5 h-5 group-hover:translate-x-1 transition-transform"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-                </svg>
-              </span>
+              {user ? "Continue Game" : "Play Game"}
             </button>
             
-            <a
-              href="https://github.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-8 py-4 w-full sm:w-auto text-base font-bold text-slate-300 bg-slate-900/60 border border-slate-800 rounded-2xl hover:bg-slate-800/80 hover:text-slate-100 transition-all duration-300"
-            >
-              Read Docs
-            </a>
-          </div>
-
-          {/* Features Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-12 text-left">
-            <div className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800/80 backdrop-blur-xs space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M14.25 9.75 16.5 12l-2.25 2.25m-4.5 0L7.5 12l2.25-2.25M6 20.25h12A2.25 2.25 0 0 0 20.25 18V6A2.25 2.25 0 0 0 18 3.75H6A2.25 2.25 0 0 0 3.75 6v12A2.25 2.25 0 0 0 6 20.25Z" />
-                </svg>
-              </div>
-              <h3 className="text-lg font-bold text-slate-200">Interactive Editor</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Write real code instructions inside a clean code editor with autocomplete & diagnostic suggestions.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800/80 backdrop-blur-xs space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 6.75V15m6-6v8m-3-12.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-                </svg>
-              </div>
-              <h3 className="text-lg font-bold text-slate-200">Grid Maze Engine</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Watch your character navigate dynamically on an HTML5 canvas based on compiled code commands.
-              </p>
-            </div>
-
-            <div className="p-6 rounded-2xl bg-slate-900/40 border border-slate-800/80 backdrop-blur-xs space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor" className="w-5 h-5">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z" />
-                </svg>
-              </div>
-              <h3 className="text-lg font-bold text-slate-200">Gaming Avatars</h3>
-              <p className="text-slate-400 text-sm leading-relaxed">
-                Select your personalized hero identity from custom set pixel-styled digital gaming avatars.
-              </p>
-            </div>
+            {!user ? (
+              <button
+                onClick={() => {
+                  setIsRegistering(false);
+                  setShowAuthModal(true);
+                }}
+                className="pixel-btn py-3 text-xs w-full uppercase"
+              >
+                Sign In
+              </button>
+            ) : (
+              <button
+                onClick={() => router.push("/levels")}
+                className="pixel-btn pixel-btn-emerald py-3 text-xs w-full uppercase"
+              >
+                Campaign Menu
+              </button>
+            )}
           </div>
         </div>
       </main>
 
-      {/* Landing Page Footer */}
-      <footer className="py-8 px-6 border-t border-slate-900 bg-slate-950 text-center text-xs text-slate-500 font-medium">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p>© 2026 Code Quest. Built with Next.js & MongoDB.</p>
-          <div className="flex gap-4">
-            <a href="#" className="hover:text-slate-400 transition-colors">Privacy Policy</a>
-            <a href="#" className="hover:text-slate-400 transition-colors">Terms of Service</a>
-          </div>
-        </div>
+      {/* Copyright Footer */}
+      <footer className="py-3 px-6 bg-black/40 border-t-2 border-black text-center text-[9px] font-retro text-slate-500 z-15">
+        <p>© 2026 LOGIC RUSH. POWERED BY NEXT.JS. ALL RIGHTS RESERVED.</p>
       </footer>
 
-      {/* Beautiful Auth Modal (Login / Register) */}
+      {/* Beautiful RPG Pixel Auth Modal */}
       {showAuthModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs">
           {/* Close Backdrop */}
           <div className="absolute inset-0" onClick={() => setShowAuthModal(false)} />
 
-          <div className="relative w-full max-w-md rounded-3xl bg-slate-900 border border-slate-800 shadow-2xl p-6 md:p-8 animate-in zoom-in-95 duration-200 z-10">
+          <div className="relative w-full max-w-md pixel-box p-6 md:p-8 animate-in zoom-in-95 duration-150 z-10">
+            
             {/* Modal Header */}
-            <div className="flex items-center justify-between pb-4 border-b border-slate-800/80">
-              <h3 className="text-xl font-bold text-slate-100">
-                {isRegistering ? "Create your Hero Account" : "Enter Game Universe"}
+            <div className="flex items-center justify-between pb-3 border-b-4 border-black">
+              <h3 className="font-retro text-xs text-yellow-400 uppercase tracking-wider">
+                {isRegistering ? "CREATE HERO RECORD" : "ENTER GAME UNIVERSE"}
               </h3>
               <button
                 onClick={() => setShowAuthModal(false)}
-                className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-100 flex items-center justify-center transition-colors focus:outline-none"
+                className="w-7 h-7 border-2 border-black bg-red-600 hover:bg-red-500 text-white flex items-center justify-center shadow-[1px_1px_0px_0px_#000000] focus:outline-none"
               >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  strokeWidth={2.5}
-                  stroke="currentColor"
-                  className="w-4 h-4"
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 18 18 6M6 6l12 12" />
-                </svg>
+                <span className="font-retro text-[10px]">X</span>
               </button>
             </div>
 
-            {/* Login / Register Toggle */}
-            <div className="flex bg-slate-950/80 p-1.5 rounded-xl border border-slate-850 mt-6 mb-6">
+            {/* Login / Register tab selectors */}
+            <div className="flex bg-slate-950 border-2 border-black p-1 mt-5 mb-5">
               <button
+                type="button"
                 onClick={() => setIsRegistering(false)}
-                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all duration-200 ${
-                  !isRegistering ? "bg-slate-800 text-white shadow-xs" : "text-slate-400 hover:text-slate-200"
+                className={`flex-1 py-1.5 font-retro text-[9px] uppercase tracking-wider transition-all ${
+                  !isRegistering ? "bg-slate-800 text-white border border-slate-700" : "text-slate-500 hover:text-slate-350"
                 }`}
               >
                 Sign In
               </button>
               <button
+                type="button"
                 onClick={() => setIsRegistering(true)}
-                className={`flex-1 py-2 text-sm font-semibold rounded-lg transition-all duration-200 ${
-                  isRegistering ? "bg-slate-800 text-white shadow-xs" : "text-slate-400 hover:text-slate-200"
+                className={`flex-1 py-1.5 font-retro text-[9px] uppercase tracking-wider transition-all ${
+                  isRegistering ? "bg-slate-800 text-white border border-slate-700" : "text-slate-500 hover:text-slate-350"
                 }`}
               >
                 Sign Up
@@ -228,53 +261,71 @@ function LandingPageContent() {
             </div>
 
             {/* Auth Form */}
-            <form onSubmit={handleAuthSubmit} className="space-y-5">
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Username</label>
+            <form onSubmit={handleAuthSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <label className="font-retro text-[9px] text-slate-400 uppercase tracking-widest block">
+                  Email / Username
+                </label>
                 <input
                   type="text"
                   required
-                  placeholder="Enter unique username"
+                  placeholder="Enter unique identity"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-slate-100 placeholder-slate-600 focus:outline-none transition-all text-sm"
+                  className="w-full px-3 py-2.5 bg-slate-950 border-2 border-black text-slate-200 placeholder-slate-650 focus:border-yellow-400 focus:outline-none font-retro text-[10px]"
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Password</label>
+              <div className="space-y-1.5">
+                <div className="flex justify-between items-center">
+                  <label className="font-retro text-[9px] text-slate-400 uppercase tracking-widest block">
+                    Password
+                  </label>
+                  <a 
+                    href="#" 
+                    onClick={(e) => {
+                      e.preventDefault();
+                      alert("Seek the oracle or create a new character to reset your path!");
+                    }}
+                    className="font-retro text-[8px] text-yellow-500 hover:text-yellow-400 uppercase tracking-wider"
+                  >
+                    Forgot Code?
+                  </a>
+                </div>
                 <input
                   type="password"
                   required
-                  placeholder="Enter account password"
+                  placeholder="Enter code key"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-950/80 border border-slate-800 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 text-slate-100 placeholder-slate-600 focus:outline-none transition-all text-sm"
+                  className="w-full px-3 py-2.5 bg-slate-950 border-2 border-black text-slate-200 placeholder-slate-650 focus:border-yellow-400 focus:outline-none font-retro text-[10px]"
                 />
               </div>
 
-              {/* Avatar Picker for Registration */}
+              {/* Avatar Selector for Sign Up */}
               {isRegistering && (
-                <div className="space-y-3 pt-2">
-                  <label className="text-xs font-bold text-slate-400 uppercase tracking-wider block">Select Starting Avatar</label>
-                  <div className="grid grid-cols-3 gap-3">
-                    {AVATAR_OPTIONS.map((opt) => {
+                <div className="space-y-2 pt-1">
+                  <label className="font-retro text-[9px] text-slate-400 uppercase tracking-widest block">
+                    Select Starting Class
+                  </label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {AVATAR_OPTIONS.slice(0, 3).map((opt) => {
                       const isSelected = selectedAvatar === opt.id;
                       return (
                         <button
                           key={opt.id}
                           type="button"
                           onClick={() => setSelectedAvatar(opt.id)}
-                          className={`group flex flex-col items-center p-2 rounded-xl border transition-all duration-205 ${
+                          className={`group flex flex-col items-center p-1.5 border transition-all ${
                             isSelected
-                              ? "border-emerald-500 bg-emerald-500/10"
-                              : "border-slate-850 bg-slate-950/30 hover:border-slate-800 hover:bg-slate-950"
+                              ? "border-emerald-500 bg-emerald-950/20 shadow-[inset_0px_0px_4px_#10b981]"
+                              : "border-black bg-slate-950 hover:bg-slate-900"
                           }`}
                         >
-                          <div className="w-12 h-12 rounded-lg overflow-hidden mb-1.5 group-hover:scale-105 transition-transform">
+                          <div className="w-10 h-10 border border-black overflow-hidden mb-1">
                             <AvatarImage id={opt.id} className="w-full h-full" />
                           </div>
-                          <span className="text-[10px] font-bold text-slate-400 group-hover:text-slate-200">
+                          <span className="font-retro text-[7px] text-slate-400 uppercase tracking-wider">
                             {opt.name.split(" ")[1] || opt.name}
                           </span>
                         </button>
@@ -284,24 +335,24 @@ function LandingPageContent() {
                 </div>
               )}
 
-              {/* Submit Button */}
+              {/* Submit Action */}
               <button
                 type="submit"
                 disabled={formLoading}
-                className="w-full py-4 text-sm font-bold text-slate-950 bg-linear-to-r from-emerald-400 to-cyan-400 rounded-xl hover:shadow-lg hover:shadow-emerald-500/10 active:scale-98 disabled:opacity-50 disabled:pointer-events-none transition-all cursor-pointer mt-6"
+                className="w-full pixel-btn pixel-btn-gold py-3 text-[10px] uppercase mt-3"
               >
                 {formLoading ? (
                   <span className="flex items-center justify-center gap-2">
-                    <svg className="animate-spin h-4 w-4 text-slate-950" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <svg className="animate-spin h-3 w-3 text-black" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                     </svg>
-                    Synchronizing Game Core...
+                    LOADING SYSTEM...
                   </span>
                 ) : isRegistering ? (
-                  "Create Account & Enter"
+                  "CREATE CHARACTER"
                 ) : (
-                  "Unlock Game & Enter"
+                  "UNLOCK DOOR"
                 )}
               </button>
             </form>
@@ -315,12 +366,12 @@ function LandingPageContent() {
 export default function Home() {
   return (
     <Suspense fallback={
-      <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-sans">
-        <svg className="animate-spin h-8 w-8 text-emerald-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+      <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-mono">
+        <svg className="animate-spin h-8 w-8 text-yellow-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
           <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
           <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
         </svg>
-        <span className="text-sm font-semibold tracking-wider uppercase text-emerald-400/80 animate-pulse">Initializing Quest System...</span>
+        <span className="text-[10px] font-retro tracking-widest text-yellow-400/80 animate-pulse">LOADING LOGIC RUSH SYSTEM...</span>
       </div>
     }>
       <LandingPageContent />
