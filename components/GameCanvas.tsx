@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Position } from "@/lib/types";
 import { TILE_SIZE } from "@/lib/map";
 
@@ -33,20 +33,22 @@ export default function GameCanvas({
   shakeTrigger,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ width: 576, height: 480 }); // Default fallback
 
   // Layout size parameters
   const gridHeight = grid?.length ?? 10;
   const gridWidth = grid?.[0]?.length ?? 10;
 
-  // Viewport dimensions (centered on player)
-  const VIEWPORT_WIDTH = Math.min(gridWidth, 12);
-  const VIEWPORT_HEIGHT = Math.min(gridHeight, 10);
+  // Viewport dimensions (centered on player, dynamic based on container size)
+  const viewportWidth = size.width / TILE_SIZE;
+  const viewportHeight = size.height / TILE_SIZE;
 
   // Animated positions and camera using Refs for frame-rate independence
   const playerXRef = useRef(position.x);
   const playerYRef = useRef(position.y);
-  const cameraXRef = useRef(position.x - VIEWPORT_WIDTH / 2);
-  const cameraYRef = useRef(position.y - VIEWPORT_HEIGHT / 2);
+  const cameraXRef = useRef(position.x - 6);
+  const cameraYRef = useRef(position.y - 5);
 
   // Facing direction: "up" | "down" | "left" | "right"
   const facingRef = useRef<"up" | "down" | "left" | "right">("down");
@@ -65,26 +67,49 @@ export default function GameCanvas({
   // Scan grid differences to trigger particle blasts
   const prevGridRef = useRef<number[][] | null>(null);
 
-  // Initialize camera offset on first render
+  // Handle container resize dynamically
+  useEffect(() => {
+    const handleResize = () => {
+      if (containerRef.current) {
+        setSize({
+          width: containerRef.current.clientWidth,
+          height: containerRef.current.clientHeight,
+        });
+      }
+    };
+
+    handleResize();
+    window.addEventListener("resize", handleResize);
+
+    const observer = new ResizeObserver(() => {
+      handleResize();
+    });
+    if (containerRef.current) {
+      observer.observe(containerRef.current);
+    }
+
+    // Run a small delay resize check to handle rendering timing
+    const timer = setTimeout(handleResize, 100);
+
+    return () => {
+      window.removeEventListener("resize", handleResize);
+      observer.disconnect();
+      clearTimeout(timer);
+    };
+  }, []);
+
+  // Initialize camera offset on first render / levelId / size changes
   useEffect(() => {
     playerXRef.current = position.x;
     playerYRef.current = position.y;
-    cameraXRef.current = Math.max(
-      0,
-      Math.min(
-        position.x - VIEWPORT_WIDTH / 2 + 0.5,
-        gridWidth - VIEWPORT_WIDTH,
-      ),
-    );
-    cameraYRef.current = Math.max(
-      0,
-      Math.min(
-        position.y - VIEWPORT_HEIGHT / 2 + 0.5,
-        gridHeight - VIEWPORT_HEIGHT,
-      ),
-    );
+    cameraXRef.current = viewportWidth >= gridWidth
+      ? (gridWidth - viewportWidth) / 2
+      : Math.max(0, Math.min(position.x - viewportWidth / 2 + 0.5, gridWidth - viewportWidth));
+    cameraYRef.current = viewportHeight >= gridHeight
+      ? (gridHeight - viewportHeight) / 2
+      : Math.max(0, Math.min(position.y - viewportHeight / 2 + 0.5, gridHeight - viewportHeight));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [levelId]);
+  }, [levelId, size]);
 
   // Handle shake trigger updates
   useEffect(() => {
@@ -202,18 +227,16 @@ export default function GameCanvas({
         Math.abs(playerYRef.current - targetPY) > 0.01;
 
       // Smooth camera follow system centered on player
-      const idealCameraX = playerXRef.current - VIEWPORT_WIDTH / 2 + 0.5;
-      const idealCameraY = playerYRef.current - VIEWPORT_HEIGHT / 2 + 0.5;
+      const idealCameraX = playerXRef.current - viewportWidth / 2 + 0.5;
+      const idealCameraY = playerYRef.current - viewportHeight / 2 + 0.5;
 
       // Clamp camera targets to grid bounds
-      const targetCamX = Math.max(
-        0,
-        Math.min(idealCameraX, gridWidth - VIEWPORT_WIDTH),
-      );
-      const targetCamY = Math.max(
-        0,
-        Math.min(idealCameraY, gridHeight - VIEWPORT_HEIGHT),
-      );
+      const targetCamX = viewportWidth >= gridWidth
+        ? (gridWidth - viewportWidth) / 2
+        : Math.max(0, Math.min(idealCameraX, gridWidth - viewportWidth));
+      const targetCamY = viewportHeight >= gridHeight
+        ? (gridHeight - viewportHeight) / 2
+        : Math.max(0, Math.min(idealCameraY, gridHeight - viewportHeight));
 
       // Ease camera position
       cameraXRef.current += (targetCamX - cameraXRef.current) * 0.1;
@@ -238,12 +261,7 @@ export default function GameCanvas({
       ctx.save();
 
       // Clear viewport area
-      ctx.clearRect(
-        0,
-        0,
-        VIEWPORT_WIDTH * TILE_SIZE,
-        VIEWPORT_HEIGHT * TILE_SIZE,
-      );
+      ctx.clearRect(0, 0, size.width, size.height);
 
       // Apply screen shake if active
       if (shakeDurationRef.current > 0) {
@@ -261,10 +279,10 @@ export default function GameCanvas({
       else if (levelId === 4) theme = 4;
       else if (levelId === 5) theme = 5;
 
-      const startCol = Math.floor(camX);
-      const endCol = Math.min(gridWidth, Math.ceil(camX + VIEWPORT_WIDTH));
-      const startRow = Math.floor(camY);
-      const endRow = Math.min(gridHeight, Math.ceil(camY + VIEWPORT_HEIGHT));
+      const startCol = Math.max(0, Math.floor(camX));
+      const endCol = Math.min(gridWidth, Math.ceil(camX + viewportWidth));
+      const startRow = Math.max(0, Math.floor(camY));
+      const endRow = Math.min(gridHeight, Math.ceil(camY + viewportHeight));
 
       // Iterate and render visible tiles
       for (let y = startRow; y < endRow; y++) {
@@ -382,7 +400,7 @@ export default function GameCanvas({
       cancelAnimationFrame(animationFrameId);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [position, grid, gridHeight, gridWidth, levelId]);
+  }, [position, grid, gridHeight, gridWidth, levelId, size, viewportWidth, viewportHeight]);
 
   // Helper Drawing Functions
   const drawFloor = (
@@ -1212,12 +1230,15 @@ export default function GameCanvas({
   };
 
   return (
-    <div className="w-full h-full max-w-full max-h-full p-2 bg-slate-900/50 backdrop-blur-xl rounded-2xl border border-slate-700/50 shadow-2xl flex items-center justify-center overflow-hidden">
+    <div
+      ref={containerRef}
+      className="w-full h-full min-h-0 bg-slate-950 flex items-center justify-center overflow-hidden relative"
+    >
       <canvas
         ref={canvasRef}
-        width={VIEWPORT_WIDTH * TILE_SIZE}
-        height={VIEWPORT_HEIGHT * TILE_SIZE}
-        className="max-w-full max-h-[70vh] lg:max-h-[75vh] w-auto h-auto object-contain rounded-xl shadow-inner bg-slate-950 transition-all"
+        width={size.width}
+        height={size.height}
+        className="block bg-slate-950 transition-all select-none"
       />
     </div>
   );

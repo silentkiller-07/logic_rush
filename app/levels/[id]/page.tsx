@@ -847,7 +847,7 @@ export default function LevelPlayPage({
       {/* Workspace Area: Full-screen Game Canvas with Floating Code Editor */}
       <div className="grow relative min-h-0 overflow-hidden bg-slate-950 flex flex-col">
         {/* Full Screen/Bleed Game Canvas container */}
-        <div className="flex-1 w-full h-full flex items-center justify-center relative p-4 lg:p-6 select-none">
+        <div className="flex-1 w-full h-full relative select-none">
           <GameCanvas
             position={position}
             grid={liveGrid}
