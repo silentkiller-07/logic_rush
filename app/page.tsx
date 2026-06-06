@@ -98,7 +98,6 @@ function LandingPageContent() {
 
   // Form Fields
   const [name, setName] = useState("");
-  const [password, setPassword] = useState("");
   const [selectedAvatar, setSelectedAvatar] = useState("knight");
   const [formLoading, setFormLoading] = useState(false);
 
@@ -125,15 +124,15 @@ function LandingPageContent() {
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !password) return;
+    if (!name) return;
 
     setFormLoading(true);
     let success = false;
 
     if (isRegistering) {
-      success = await register(name, password, selectedAvatar);
+      success = await register(name, selectedAvatar);
     } else {
-      success = await login(name, password);
+      success = await login(name);
     }
 
     setFormLoading(false);
@@ -141,7 +140,6 @@ function LandingPageContent() {
     if (success) {
       setShowAuthModal(false);
       setName("");
-      setPassword("");
       router.push("/levels");
     }
   };
@@ -264,7 +262,7 @@ function LandingPageContent() {
             <form onSubmit={handleAuthSubmit} className="space-y-4">
               <div className="space-y-1.5">
                 <label className="font-retro text-[9px] text-slate-400 uppercase tracking-widest block">
-                  Email / Username
+                  Username (a-z, -, _, . only)
                 </label>
                 <input
                   type="text"
@@ -272,32 +270,6 @@ function LandingPageContent() {
                   placeholder="Enter unique identity"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-950 border-2 border-black text-slate-200 placeholder-slate-650 focus:border-yellow-400 focus:outline-none font-retro text-[10px]"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <div className="flex justify-between items-center">
-                  <label className="font-retro text-[9px] text-slate-400 uppercase tracking-widest block">
-                    Password
-                  </label>
-                  <a 
-                    href="#" 
-                    onClick={(e) => {
-                      e.preventDefault();
-                      alert("Seek the oracle or create a new character to reset your path!");
-                    }}
-                    className="font-retro text-[8px] text-yellow-500 hover:text-yellow-400 uppercase tracking-wider"
-                  >
-                    Forgot Code?
-                  </a>
-                </div>
-                <input
-                  type="password"
-                  required
-                  placeholder="Enter code key"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
                   className="w-full px-3 py-2.5 bg-slate-950 border-2 border-black text-slate-200 placeholder-slate-650 focus:border-yellow-400 focus:outline-none font-retro text-[10px]"
                 />
               </div>

@@ -7,7 +7,6 @@ import { useAuth } from "./AuthContext";
 interface LevelSelectorProps {
   unlockedLevels: number[];
   completedLevels: number[];
-  categoryProgress: { easy: number; medium: number; advanced: number };
   onSelectLevel: (levelId: number) => void;
 }
 

@@ -1,52 +1,66 @@
 import crypto from "crypto";
 import { Db } from "mongodb";
 
-// Simple and highly secure password hashing using Node's native crypto module (scrypt)
-export function hashPassword(password: string): string {
-  const salt = crypto.randomBytes(16).toString("hex");
-  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
-  return `${salt}:${hash}`;
+// Simple and secure hash helper using Node's crypto
+const getEncryptionKey = (): Buffer => {
+  // Use LOGIN_KEY env variable, or fall back to a default secure key
+  const secret =
+    process.env.ENCRYPTION_KEY || "default_login_key_secret_for_logic_rush";
+  return crypto.createHash("sha256").update(secret).digest();
+};
+
+// Encrypt the userId to use as cookie token
+export function encryptUserId(userId: string): string {
+  const key = getEncryptionKey();
+  const iv = crypto.randomBytes(16);
+  const cipher = crypto.createCipheriv("aes-256-cbc", key, iv);
+  let encrypted = cipher.update(userId, "utf8", "hex");
+  encrypted += cipher.final("hex");
+  return `${iv.toString("hex")}:${encrypted}`;
 }
 
-export function verifyPassword(password: string, storedHash: string): boolean {
-  const [salt, originalHash] = storedHash.split(":");
-  if (!salt || !originalHash) return false;
-  const hash = crypto.scryptSync(password, salt, 64).toString("hex");
-  return hash === originalHash;
+// Decrypt token to retrieve the userId
+export function decryptUserId(token: string): string | null {
+  try {
+    const [ivHex, encryptedHex] = token.split(":");
+    if (!ivHex || !encryptedHex) return null;
+    const key = getEncryptionKey();
+    const iv = Buffer.from(ivHex, "hex");
+    const decipher = crypto.createDecipheriv("aes-256-cbc", key, iv);
+    let decrypted = decipher.update(encryptedHex, "hex", "utf8");
+    decrypted += decipher.final("utf8");
+    return decrypted;
+  } catch (err) {
+    return null;
+  }
 }
 
-// Generate a random unique ID (e.g. for userId or sessionId)
-export function generateUniqueId(prefix: string = "usr"): string {
-  return `${prefix}_${crypto.randomBytes(12).toString("hex")}`;
+// Generate an 8-digit unique numeric ID
+export async function generateUniqueNumericId(db: Db): Promise<string> {
+  let attempts = 0;
+  while (attempts < 100) {
+    const num = Math.floor(10000000 + Math.random() * 90000000).toString();
+    const exists = await db.collection("users").findOne({ userId: num });
+    if (!exists) {
+      return num;
+    }
+    attempts++;
+  }
+  return Math.floor(10000000 + Math.random() * 90000000).toString();
 }
 
-// Session management
+// Session management (stateless, returning encrypted userId token)
 export async function createSession(db: Db, userId: string): Promise<string> {
-  const token = crypto.randomBytes(32).toString("hex");
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 7); // Session valid for 7 days
-
-  await db.collection("sessions").insertOne({
-    token,
-    userId,
-    expiresAt,
-    createdAt: new Date(),
-  });
-
-  return token;
+  return encryptUserId(userId);
 }
 
 export async function getSessionUser(db: Db, token: string) {
   if (!token) return null;
 
-  const session = await db.collection("sessions").findOne({
-    token,
-    expiresAt: { $gt: new Date() },
-  });
+  const userId = decryptUserId(token);
+  if (!userId) return null;
 
-  if (!session) return null;
-
-  const user = await db.collection("users").findOne({ userId: session.userId });
+  const user = await db.collection("users").findOne({ userId });
   if (!user) return null;
 
   return {
@@ -57,6 +71,5 @@ export async function getSessionUser(db: Db, token: string) {
 }
 
 export async function deleteSession(db: Db, token: string): Promise<void> {
-  if (!token) return;
-  await db.collection("sessions").deleteOne({ token });
+  // Stateless token delete is handled via cookie deletion
 }

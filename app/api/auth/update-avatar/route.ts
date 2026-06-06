@@ -24,8 +24,9 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    const cookieName = process.env.LOGIN_KEY || "login_token";
     const cookieStore = await cookies();
-    const token = cookieStore.get("quest_session")?.value;
+    const token = cookieStore.get(cookieName)?.value;
 
     if (!token) {
       return NextResponse.json(

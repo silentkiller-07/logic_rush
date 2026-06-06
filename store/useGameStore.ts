@@ -10,7 +10,6 @@ export interface Progress {
   currentLevel: number;
   unlockedLevels: number[];
   completedLevels: number[];
-  categoryProgress: { easy: number; medium: number; advanced: number };
 }
 
 interface GameStoreState {
@@ -24,8 +23,8 @@ interface GameStoreState {
   
   // Auth Actions
   fetchMe: () => Promise<void>;
-  login: (name: string, password: string, showToast: (msg: string, type?: "success" | "error" | "info") => void) => Promise<boolean>;
-  register: (name: string, password: string, avatar: string, showToast: (msg: string, type?: "success" | "error" | "info") => void) => Promise<boolean>;
+  login: (name: string, showToast: (msg: string, type?: "success" | "error" | "info") => void) => Promise<boolean>;
+  register: (name: string, avatar: string, showToast: (msg: string, type?: "success" | "error" | "info") => void) => Promise<boolean>;
   logout: (showToast: (msg: string, type?: "success" | "error" | "info") => void) => Promise<void>;
   updateAvatar: (avatarId: string, showToast: (msg: string, type?: "success" | "error" | "info") => void) => Promise<boolean>;
   
@@ -43,7 +42,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     currentLevel: 1,
     unlockedLevels: [1],
     completedLevels: [],
-    categoryProgress: { easy: 0, medium: 0, advanced: 0 },
   },
   progressLoading: true,
 
@@ -65,13 +63,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
   },
 
-  login: async (name, password, showToast) => {
+  login: async (name, showToast) => {
     try {
       set({ loading: true });
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, password }),
+        body: JSON.stringify({ name }),
       });
 
       const data = await res.json();
@@ -92,13 +90,13 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
   },
 
-  register: async (name, password, avatar, showToast) => {
+  register: async (name, avatar, showToast) => {
     try {
       set({ loading: true });
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, password, avatar }),
+        body: JSON.stringify({ name, avatar }),
       });
 
       const data = await res.json();
@@ -109,7 +107,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }
 
       set({ user: data.user });
-      showToast("Account created! Welcome to Code Quest, " + data.user.name + "!", "success");
+      showToast("Account created! Welcome to Logic Rush, " + data.user.name + "!", "success");
       return true;
     } catch (err) {
       showToast("Network error. Please try again.");
@@ -170,6 +168,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     } catch (err) {
       console.error("Error loading progress in Zustand:", err);
     } finally {
+      set({ progressLoading: true ? false : false }); // Keep TS happy and resolve loading
       set({ progressLoading: false });
     }
   },

@@ -6,8 +6,9 @@ import { ALL_LEVELS } from "@/config/levels";
 
 export async function GET() {
   try {
+    const cookieName = process.env.LOGIN_KEY || "login_token";
     const cookieStore = await cookies();
-    const token = cookieStore.get("quest_session")?.value;
+    const token = cookieStore.get(cookieName)?.value;
 
     if (!token) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -41,8 +42,9 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    const cookieName = process.env.LOGIN_KEY || "login_token";
     const cookieStore = await cookies();
-    const token = cookieStore.get("quest_session")?.value;
+    const token = cookieStore.get(cookieName)?.value;
 
     if (!token) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -90,22 +92,10 @@ export async function POST(req: NextRequest) {
     // Sort unlocked levels for cleanliness
     unlockedLevels.sort((a, b) => a - b);
 
-    // Calculate overall campaign progress
-    const overallProgress = ALL_LEVELS.length > 0
-      ? Math.round((completedLevels.length / ALL_LEVELS.length) * 100)
-      : 0;
-
-    const categoryProgress = {
-      easy: overallProgress,
-      medium: overallProgress,
-      advanced: overallProgress,
-    };
-
     const newProgress = {
       currentLevel: Math.max(currentProgress.currentLevel, nextLevel > ALL_LEVELS.length ? ALL_LEVELS.length : nextLevel),
       unlockedLevels,
       completedLevels,
-      categoryProgress,
       lastUpdated: new Date(),
     };
 

@@ -107,7 +107,6 @@ export default function LevelsPage() {
         <LevelSelector
           unlockedLevels={progress.unlockedLevels}
           completedLevels={progress.completedLevels}
-          categoryProgress={progress.categoryProgress}
           onSelectLevel={handleSelectLevel}
         />
       </main>

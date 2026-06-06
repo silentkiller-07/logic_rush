@@ -1,49 +1,54 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { connectToDatabase } from "@/lib/db";
-import { verifyPassword, createSession } from "@/lib/auth";
+import { createSession } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, password } = await req.json();
+    const { name } = await req.json();
 
-    if (!name || !password) {
+    if (!name) {
       return NextResponse.json(
-        { error: "Username and password are required" },
+        { error: "Username is required" },
         { status: 400 }
       );
     }
 
     const trimmedName = name.trim();
+
+    // Validate characters: small letters, hyphens, underscores, dots allowed. No uppercase, no numbers.
+    const usernameRegex = /^[a-z\-_\.]+$/;
+    if (!usernameRegex.test(trimmedName)) {
+      return NextResponse.json(
+        {
+          error:
+            "Username can only contain small letters, hyphens (-), underscores (_), and dots (.)",
+        },
+        { status: 400 }
+      );
+    }
+
     const { db } = await connectToDatabase();
 
-    // Find the user (case-insensitive)
+    // Find the user (case-sensitive)
     const user = await db.collection("users").findOne({
-      name: { $regex: new RegExp(`^${trimmedName}$`, "i") },
+      name: trimmedName,
     });
 
     if (!user) {
       return NextResponse.json(
-        { error: "Invalid username or password" },
-        { status: 401 }
+        { error: "Username not found. Please Sign Up to create your character." },
+        { status: 404 }
       );
     }
 
-    // Verify password
-    const isPasswordValid = verifyPassword(password, user.passwordHash);
-    if (!isPasswordValid) {
-      return NextResponse.json(
-        { error: "Invalid username or password" },
-        { status: 401 }
-      );
-    }
-
-    // Create session
+    // Create session (stateless encrypted token)
     const token = await createSession(db, user.userId);
 
-    // Set cookie
+    // Set cookie using LOGIN_KEY name or fallback
+    const cookieName = process.env.LOGIN_KEY || "login_token";
     const cookieStore = await cookies();
-    cookieStore.set("quest_session", token, {
+    cookieStore.set(cookieName, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",

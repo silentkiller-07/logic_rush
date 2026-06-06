@@ -7,8 +7,8 @@ import { useGameStore, User } from "@/store/useGameStore";
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (name: string, password: string) => Promise<boolean>;
-  register: (name: string, password: string, avatar: string) => Promise<boolean>;
+  login: (name: string) => Promise<boolean>;
+  register: (name: string, avatar: string) => Promise<boolean>;
   logout: () => Promise<void>;
   updateAvatar: (avatarId: string) => Promise<boolean>;
   refreshUser: () => Promise<void>;
@@ -36,12 +36,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     fetchMe();
   }, [fetchMe]);
 
-  const login = async (name: string, password: string): Promise<boolean> => {
-    return storeLogin(name, password, showToast);
+  const login = async (name: string): Promise<boolean> => {
+    return storeLogin(name, showToast);
   };
 
-  const register = async (name: string, password: string, avatar: string): Promise<boolean> => {
-    return storeRegister(name, password, avatar, showToast);
+  const register = async (name: string, avatar: string): Promise<boolean> => {
+    return storeRegister(name, avatar, showToast);
   };
 
   const logout = async () => {
