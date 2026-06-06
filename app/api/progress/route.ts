@@ -1,21 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { connectToDatabase } from "@/lib/db";
-import { getSessionUser } from "@/lib/auth";
-import { ALL_LEVELS } from "@/config/levels";
+import { getAuthenticatedUser } from "@/lib/auth";
 
 export async function GET() {
   try {
-    const cookieName = process.env.LOGIN_KEY || "login_token";
-    const cookieStore = await cookies();
-    const token = cookieStore.get(cookieName)?.value;
-
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
     const { db } = await connectToDatabase();
-    const user = await getSessionUser(db, token);
+    const user = await getAuthenticatedUser(db);
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -42,69 +32,37 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    const cookieName = process.env.LOGIN_KEY || "login_token";
-    const cookieStore = await cookies();
-    const token = cookieStore.get(cookieName)?.value;
-
-    if (!token) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
     const { db } = await connectToDatabase();
-    const user = await getSessionUser(db, token);
+    const user = await getAuthenticatedUser(db);
 
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { completedLevelId } = await req.json();
-    if (typeof completedLevelId !== "number") {
-      return NextResponse.json({ error: "Invalid level ID" }, { status: 400 });
+    const { currentLevel, unlockedLevels, completedLevels } = await req.json();
+
+    // Ensure correct shape before persisting
+    if (
+      typeof currentLevel !== "number" ||
+      !Array.isArray(unlockedLevels) ||
+      !Array.isArray(completedLevels)
+    ) {
+      return NextResponse.json({ error: "Invalid progress payload" }, { status: 400 });
     }
 
-    // Get existing user progress
-    const dbUser = await db.collection("users").findOne({ userId: user.userId });
-    if (!dbUser) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-
-    const currentProgress = dbUser.progress || {
-      currentLevel: 1,
-      unlockedLevels: [1],
-      completedLevels: [],
-    };
-
-    const completedLevels = [...new Set([...currentProgress.completedLevels, completedLevelId])];
-    const unlockedLevels = [...currentProgress.unlockedLevels];
-
-    // Mark current level as unlocked if it isn't
-    if (!unlockedLevels.includes(completedLevelId)) {
-      unlockedLevels.push(completedLevelId);
-    }
-
-    // Unlock next level logic:
-    // Completing level i unlocks level i + 1
-    const nextLevel = completedLevelId + 1;
-    if (nextLevel <= ALL_LEVELS.length && !unlockedLevels.includes(nextLevel)) {
-      unlockedLevels.push(nextLevel);
-    }
-
-    // Sort unlocked levels for cleanliness
-    unlockedLevels.sort((a, b) => a - b);
-
-    const newProgress = {
-      currentLevel: Math.max(currentProgress.currentLevel, nextLevel > ALL_LEVELS.length ? ALL_LEVELS.length : nextLevel),
+    const updatePayload = {
+      currentLevel,
       unlockedLevels,
       completedLevels,
-      lastUpdated: new Date(),
+      updatedAt: new Date(),
     };
 
     await db.collection("users").updateOne(
       { userId: user.userId },
-      { $set: { progress: newProgress } }
+      { $set: { progress: updatePayload } }
     );
 
-    return NextResponse.json({ success: true, progress: newProgress });
+    return NextResponse.json({ success: true, progress: updatePayload });
   } catch (error) {
     console.error("Error in POST /api/progress:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });

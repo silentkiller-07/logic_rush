@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { connectToDatabase } from "@/lib/db";
-import { createSession } from "@/lib/auth";
+import { createSession, SESSION_COOKIE_NAME } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,7 +10,7 @@ export async function POST(req: NextRequest) {
     if (!name) {
       return NextResponse.json(
         { error: "Username is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
           error:
             "Username can only contain small letters, hyphens (-), underscores (_), and dots (.)",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -37,18 +37,19 @@ export async function POST(req: NextRequest) {
 
     if (!user) {
       return NextResponse.json(
-        { error: "Username not found. Please Sign Up to create your character." },
-        { status: 404 }
+        {
+          error: "Username not found. Please Sign Up to create your character.",
+        },
+        { status: 404 },
       );
     }
 
     // Create session (stateless encrypted token)
     const token = await createSession(db, user.userId);
 
-    // Set cookie using LOGIN_KEY name or fallback
-    const cookieName = process.env.LOGIN_KEY || "login_token";
+    // Set cookie using SESSION_COOKIE_NAME
     const cookieStore = await cookies();
-    cookieStore.set(cookieName, token, {
+    cookieStore.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
@@ -67,7 +68,7 @@ export async function POST(req: NextRequest) {
     console.error("Error in POST /api/auth/login:", error);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

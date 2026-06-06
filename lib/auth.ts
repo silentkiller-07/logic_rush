@@ -1,9 +1,17 @@
 import crypto from "crypto";
 import { Db } from "mongodb";
+import { cookies } from "next/headers";
+
+const LOGIN_KEY = process.env.LOGIN_KEY;
+if (!LOGIN_KEY) {
+  throw new Error("Please provide LOGIN_KEY in the environment variables");
+}
+
+export const SESSION_COOKIE_NAME = LOGIN_KEY;
 
 // Simple and secure hash helper using Node's crypto
 const getEncryptionKey = (): Buffer => {
-  // Use LOGIN_KEY env variable, or fall back to a default secure key
+  // Use ENCRYPTION_KEY env variable, or fall back to a default secure key
   const secret =
     process.env.ENCRYPTION_KEY || "default_login_key_secret_for_logic_rush";
   return crypto.createHash("sha256").update(secret).digest();
@@ -68,6 +76,14 @@ export async function getSessionUser(db: Db, token: string) {
     name: user.name,
     avatar: user.avatar || "knight",
   };
+}
+
+// Helper to authenticate user using the session cookie directly
+export async function getAuthenticatedUser(db: Db) {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+  if (!token) return null;
+  return getSessionUser(db, token);
 }
 
 export async function deleteSession(db: Db, token: string): Promise<void> {

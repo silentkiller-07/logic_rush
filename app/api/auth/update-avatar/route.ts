@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { cookies } from "next/headers";
 import { connectToDatabase } from "@/lib/db";
-import { getSessionUser } from "@/lib/auth";
+import { getAuthenticatedUser } from "@/lib/auth";
 import { AVATAR_OPTIONS } from "@/lib/avatars";
 
 export async function POST(req: NextRequest) {
@@ -24,19 +23,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const cookieName = process.env.LOGIN_KEY || "login_token";
-    const cookieStore = await cookies();
-    const token = cookieStore.get(cookieName)?.value;
-
-    if (!token) {
-      return NextResponse.json(
-        { error: "Unauthorized" },
-        { status: 401 }
-      );
-    }
-
     const { db } = await connectToDatabase();
-    const sessionUser = await getSessionUser(db, token);
+    const sessionUser = await getAuthenticatedUser(db);
 
     if (!sessionUser) {
       return NextResponse.json(

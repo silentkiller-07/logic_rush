@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { connectToDatabase } from "@/lib/db";
-import { createSession, generateUniqueNumericId } from "@/lib/auth";
+import { createSession, generateUniqueNumericId, SESSION_COOKIE_NAME } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -64,10 +64,9 @@ export async function POST(req: NextRequest) {
     // Create session (stateless encrypted token)
     const token = await createSession(db, userId);
 
-    // Set cookie using LOGIN_KEY name or fallback
-    const cookieName = process.env.LOGIN_KEY || "login_token";
+    // Set cookie using SESSION_COOKIE_NAME
     const cookieStore = await cookies();
-    cookieStore.set(cookieName, token, {
+    cookieStore.set(SESSION_COOKIE_NAME, token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",

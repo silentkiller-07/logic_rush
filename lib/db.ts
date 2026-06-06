@@ -1,7 +1,14 @@
 import { MongoClient, Db } from "mongodb";
 
-const MONGODB_URI = process.env.MONGODB_URI || "mongodb://localhost:27017/quest-game";
-const MONGODB_DB = process.env.MONGODB_DB || "quest-game";
+const MONGODB_URI = process.env.MONGODB_URI;
+const MONGODB_DB = process.env.MONGODB_DB;
+
+if (!MONGODB_URI || !MONGODB_DB) {
+  throw new Error("Please provide MONGODB_URI and MONGODB_DB in the environment variables");
+}
+
+const uri: string = MONGODB_URI;
+const dbName: string = MONGODB_DB;
 
 // Global is used here to maintain a cached connection across hot reloads
 // in development. This prevents connections from growing exponentially
@@ -15,10 +22,10 @@ export async function connectToDatabase() {
   }
 
   // Set the connection options
-  const client = new MongoClient(MONGODB_URI);
+  const client = new MongoClient(uri);
 
   await client.connect();
-  const db = client.db(MONGODB_DB);
+  const db = client.db(dbName);
 
   cachedClient = client;
   cachedDb = db;
