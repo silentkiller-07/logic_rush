@@ -24,7 +24,7 @@ export default function LevelSelector({
 
   // Determine the current playable level (lowest unlocked level that is not completed)
   const activeLevelId = 
-    ALL_LEVELS.find((lvl) => unlockedLevels.includes(lvl.id) && !completedLevels.includes(lvl.id))?.id ||
+    ALL_LEVELS.find((lvl) => unlockedLevels.includes(lvl.id as number) && !completedLevels.includes(lvl.id as number))?.id ||
     Math.max(...unlockedLevels, 1);
 
   return (
@@ -94,8 +94,8 @@ export default function LevelSelector({
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {ALL_LEVELS.map((lvl) => {
-            const isCompleted = completedLevels.includes(lvl.id);
-            const isUnlocked = unlockedLevels.includes(lvl.id);
+            const isCompleted = completedLevels.includes(lvl.id as number);
+            const isUnlocked = unlockedLevels.includes(lvl.id as number);
             const isActive = lvl.id === activeLevelId;
 
             // Box class styling
@@ -112,7 +112,7 @@ export default function LevelSelector({
               <button
                 key={lvl.id}
                 disabled={!isUnlocked}
-                onClick={() => onSelectLevel(lvl.id)}
+                onClick={() => onSelectLevel(lvl.id as number)}
                 className={`group relative text-left p-5 border-4 flex flex-col justify-between min-h-[260px] transition-all shadow-[4px_4px_0px_#000000] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_#000000] active:translate-x-[4px] active:translate-y-[4px] active:shadow-[0px_0px_0px_#000000] ${boxClass}`}
               >
                 <div className="w-full">

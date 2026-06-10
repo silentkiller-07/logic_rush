@@ -27,7 +27,9 @@ export function proxy(request: NextRequest) {
     pathname === "/levels" ||
     pathname.startsWith("/levels/") ||
     pathname === "/play" ||
-    pathname.startsWith("/play/");
+    pathname.startsWith("/play/") ||
+    pathname === "/builder" ||
+    pathname.startsWith("/builder/");
 
   if (isProtectedPath && !isAuthorized) {
     const loginUrl = new URL("/?auth=login", request.url);
@@ -44,5 +46,7 @@ export const config = {
     "/levels/:path*",
     "/play",
     "/play/:path*",
+    "/builder",
+    "/builder/:path*",
   ],
 };

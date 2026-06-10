@@ -53,6 +53,19 @@ export default function Navbar() {
             </div>
           </Link>
 
+          {/* Main Navigation Links */}
+          <nav className="hidden md:flex items-center gap-6 font-retro text-[9px] uppercase tracking-wider ml-8 mr-auto">
+            <Link href="/levels" className="text-slate-400 hover:text-yellow-400 transition-colors">
+              🏰 Campaign
+            </Link>
+            <Link href="/community" className="text-slate-400 hover:text-yellow-400 transition-colors">
+              🗺️ Community
+            </Link>
+            <Link href="/builder" className="text-slate-400 hover:text-yellow-400 transition-colors">
+              🛠️ Builder
+            </Link>
+          </nav>
+
           {/* Right Side: Profile section / Login Button */}
           <div className="flex items-center gap-4">
             {user ? (
@@ -102,6 +115,31 @@ export default function Navbar() {
 
                       {/* Dropdown Actions */}
                       <div className="pt-3 space-y-2">
+                        {/* Mobile Navigation Links */}
+                        <div className="md:hidden flex flex-col gap-2 pb-2 border-b border-slate-800/60">
+                          <Link
+                            href="/levels"
+                            onClick={() => setIsOpen(false)}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 hover:bg-slate-800 text-slate-300 hover:text-white font-retro text-[9px] uppercase tracking-wider transition-colors text-left"
+                          >
+                            <span>🏰</span> Campaign
+                          </Link>
+                          <Link
+                            href="/community"
+                            onClick={() => setIsOpen(false)}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 hover:bg-slate-800 text-slate-300 hover:text-white font-retro text-[9px] uppercase tracking-wider transition-colors text-left"
+                          >
+                            <span>🗺️</span> Community
+                          </Link>
+                          <Link
+                            href="/builder"
+                            onClick={() => setIsOpen(false)}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 hover:bg-slate-800 text-slate-300 hover:text-white font-retro text-[9px] uppercase tracking-wider transition-colors text-left"
+                          >
+                            <span>🛠️</span> Builder
+                          </Link>
+                        </div>
+
                         <button
                           onClick={() => {
                             setShowAvatarPicker(true);
@@ -111,6 +149,24 @@ export default function Navbar() {
                         >
                           <span className="text-emerald-450">👤</span> Change Avatar
                         </button>
+                        
+                        {/* Desktop Dropdown shortcuts */}
+                        <div className="hidden md:block space-y-2">
+                          <Link
+                            href="/community"
+                            onClick={() => setIsOpen(false)}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 hover:bg-slate-800 text-slate-300 hover:text-white font-retro text-[9px] uppercase tracking-wider transition-colors text-left border-t border-slate-800/40"
+                          >
+                            <span>🗺️</span> Community Board
+                          </Link>
+                          <Link
+                            href="/builder"
+                            onClick={() => setIsOpen(false)}
+                            className="w-full flex items-center gap-2 px-2.5 py-2 hover:bg-slate-800 text-slate-300 hover:text-white font-retro text-[9px] uppercase tracking-wider transition-colors text-left"
+                          >
+                            <span>🛠️</span> Quest Builder
+                          </Link>
+                        </div>
 
                         <button
                           onClick={handleLogout}

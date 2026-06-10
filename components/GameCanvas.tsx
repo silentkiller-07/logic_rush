@@ -7,9 +7,10 @@ import { TILE_SIZE } from "@/lib/map";
 interface GameCanvasProps {
   position: Position;
   grid: number[][];
-  levelId: number;
+  levelId: number | string;
   isRunning: boolean;
   shakeTrigger?: number;
+  themeOverride?: number;
 }
 
 interface Particle {
@@ -31,6 +32,7 @@ export default function GameCanvas({
   grid,
   levelId,
   shakeTrigger,
+  themeOverride,
 }: GameCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -276,13 +278,15 @@ export default function GameCanvas({
         shakeDurationRef.current -= 1;
       }
 
-      // Determine theme style based on levelId
+      // Determine theme style based on levelId or themeOverride
       // Theme 1: Cave/Ruin, Theme 2: Coral Temple, Theme 3: Forgotten Mines, Theme 4: Gatekeeper's Vault, Theme 5: Grand Escape/Forest
-      let theme = 1;
-      if (levelId === 2) theme = 2;
-      else if (levelId === 3) theme = 3;
-      else if (levelId === 4) theme = 4;
-      else if (levelId === 5) theme = 5;
+      let theme = themeOverride ?? 1;
+      if (!themeOverride) {
+        if (levelId === 2) theme = 2;
+        else if (levelId === 3) theme = 3;
+        else if (levelId === 4) theme = 4;
+        else if (levelId === 5) theme = 5;
+      }
 
       const startCol = Math.max(0, Math.floor(camX));
       const endCol = Math.min(gridWidth, Math.ceil(camX + viewportWidth));

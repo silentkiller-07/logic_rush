@@ -2,7 +2,7 @@
 import { Objective, ValidationRules } from "@/lib/types";
 
 export interface Level {
-  id: number;
+  id: number | string;
   category: string;
   name: string;
   description: string;
@@ -20,6 +20,7 @@ export interface Level {
     switches?: boolean;
     chests?: boolean;
     validation?: ValidationRules;
+    theme?: number;
   };
 }
 

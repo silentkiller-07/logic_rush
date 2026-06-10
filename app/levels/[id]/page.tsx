@@ -217,8 +217,57 @@ export default function LevelPlayPage({
     }
   }, [user, fetchProgress]);
 
-  // Resolve active level details
-  const activeLevel = getLevelById(levelId);
+  // Resolve active level details (either campaign level or community level)
+  const [communityLevel, setCommunityLevel] = useState<Level | null>(null);
+  const [communityLevelLoading, setCommunityLevelLoading] = useState<boolean>(false);
+  const activeLevel = getLevelById(levelId) || communityLevel;
+
+  useEffect(() => {
+    const isOfficial = !isNaN(Number(resolvedParams?.id)) && getLevelById(Number(resolvedParams?.id));
+    if (!isOfficial && resolvedParams?.id) {
+      setCommunityLevelLoading(true);
+      fetch(`/api/community-levels/${resolvedParams.id}`)
+        .then((res) => {
+          if (!res.ok) throw new Error("Failed to fetch community level");
+          return res.json();
+        })
+        .then((data) => {
+          const cl = data.level;
+          const mappedLevel: Level = {
+            id: cl.id,
+            category: "community",
+            name: cl.name,
+            description: cl.description,
+            grid: cl.mapData.grid,
+            primaryObjectives: cl.mapData.primaryObjectives || [],
+            secondaryObjectives: cl.mapData.secondaryObjectives || [],
+            rules: cl.mapData.rules || {
+              pushableRocks: true,
+              collectibleKeys: true,
+              lockedDoors: true,
+              enemies: true,
+              traps: true,
+              coins: true,
+              crystals: true,
+              switches: true,
+              chests: true,
+            }
+          };
+          setCommunityLevel(mappedLevel);
+          // Increment play count
+          fetch(`/api/community-levels/${cl.id}/play`, { method: "POST" }).catch((err) =>
+            console.error("Error incrementing play count:", err)
+          );
+        })
+        .catch((err) => {
+          console.error("Error loading community level:", err);
+          showToast("Error loading community level", "error");
+        })
+        .finally(() => {
+          setCommunityLevelLoading(false);
+        });
+    }
+  }, [resolvedParams?.id, showToast]);
 
   // Helper to dynamically find the starting tile (2) inside any level grid
   const findLevelStart = (grid: number[][]): Position => {
@@ -230,10 +279,11 @@ export default function LevelPlayPage({
     return { x: 0, y: 0 };
   };
 
-  // 1. Authorization check: redirect if level is locked
+  // 1. Authorization check: redirect if level is locked (only for campaign levels)
   useEffect(() => {
     if (
       activeLevel &&
+      !isNaN(levelId) &&
       progress?.unlockedLevels &&
       progress.unlockedLevels.length > 0 &&
       !progress.unlockedLevels.includes(levelId)
@@ -241,7 +291,7 @@ export default function LevelPlayPage({
       showToast("Access Denied! Complete preceding quests to unlock.", "error");
       router.push("/levels");
     }
-  }, [levelId, activeLevel, progress?.unlockedLevels, router]);
+  }, [levelId, activeLevel, progress?.unlockedLevels, router, showToast]);
 
   // 2. Set up level state on levelId load/change
   useEffect(() => {
@@ -253,7 +303,9 @@ export default function LevelPlayPage({
         {
           id: "main",
           name: "main.js",
-          content: DEFAULT_CODE_TEMPLATES[levelId] || "// Write your code here...\n"
+          content: activeLevel.category === "community"
+            ? `// Community Level: ${activeLevel.name}\nfunction solveQuest() {\n  // Write your code here to solve this quest!\n  \n}\n\nsolveQuest();\n`
+            : DEFAULT_CODE_TEMPLATES[levelId] || "// Write your code here...\n"
         }
       ]);
       setActiveTabId("main");
@@ -310,6 +362,36 @@ export default function LevelPlayPage({
       router.push(pendingNavigation);
     }
   };
+
+  if (communityLevelLoading) {
+    return (
+      <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-sans">
+        <svg
+          className="animate-spin h-8 w-8 text-emerald-400"
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <circle
+            className="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            strokeWidth="4"
+          />
+          <path
+            className="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+          />
+        </svg>
+        <span className="text-sm font-semibold tracking-wider uppercase text-emerald-400/85 animate-pulse">
+          Loading Community Quest...
+        </span>
+      </div>
+    );
+  }
 
   if (!activeLevel) {
     return (
@@ -662,7 +744,9 @@ export default function LevelPlayPage({
       await new Promise((resolve) => setTimeout(resolve, MOVEMENT_DELAY));
       setIsWin(true);
       setIsRunning(false);
-      await completeLevel(activeLevel.id);
+      if (typeof activeLevel.id === "number") {
+        await completeLevel(activeLevel.id);
+      }
       return;
     }
 
@@ -690,20 +774,24 @@ export default function LevelPlayPage({
   };
 
   const handleNextLevel = () => {
-    const nextId = activeLevel.id + 1;
-    if (nextId <= ALL_LEVELS.length) {
-      isNavigatingRef.current = true;
-      router.push(`/levels/${nextId}`);
+    if (!activeLevel) return;
+    if (typeof activeLevel.id === "number") {
+      const nextId = activeLevel.id + 1;
+      if (nextId <= ALL_LEVELS.length) {
+        isNavigatingRef.current = true;
+        router.push(`/levels/${nextId}`);
+      }
     }
   };
 
   const handleBackToSelector = () => {
     setIsRunning(false);
+    const dest = activeLevel?.category === "community" ? "/community" : "/levels";
     if (isWin) {
       isNavigatingRef.current = true;
-      router.push("/levels");
+      router.push(dest);
     } else {
-      setPendingNavigation("/levels");
+      setPendingNavigation(dest);
       setShowDiscardModal(true);
     }
   };
@@ -950,6 +1038,7 @@ export default function LevelPlayPage({
             levelId={levelId}
             isRunning={isRunning}
             shakeTrigger={shakeTrigger}
+            themeOverride={activeLevel.rules?.theme}
           />
 
           {/* Checkpoint Activated Notification */}
@@ -986,7 +1075,7 @@ export default function LevelPlayPage({
         onPlayAgain={handleReset}
         onNextLevel={handleNextLevel}
         onBackToSelector={handleBackToSelector}
-        hasNextLevel={activeLevel.id < ALL_LEVELS.length}
+        hasNextLevel={typeof activeLevel.id === "number" && activeLevel.id < ALL_LEVELS.length}
         stars={stars}
         stats={winStats}
       />

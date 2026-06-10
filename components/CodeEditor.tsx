@@ -15,7 +15,7 @@ interface CodeEditorProps {
   onChangeActiveTabId: (id: string) => void;
   disabled?: boolean;
   activeLevel?: {
-    id: number;
+    id: number | string;
     name: string;
     description: string;
     category?: string;
