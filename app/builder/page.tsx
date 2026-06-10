@@ -20,30 +20,151 @@ interface TileDefinition {
 }
 
 const TILE_PALETTE: TileDefinition[] = [
-  { id: 0, name: "Route", emoji: "⬛", color: "bg-[#090d16]", description: "Walkable path for the hero" },
-  { id: 1, name: "Wall", emoji: "🧱", color: "bg-[#272d3d] border-slate-700", description: "Impassable obstacle" },
-  { id: 2, name: "Start Position", emoji: "🏁", color: "bg-emerald-950 border-emerald-500", description: "Hero spawn location (exactly 1)" },
-  { id: 3, name: "Exit Goal", emoji: "🚪", color: "bg-purple-950 border-purple-500", description: "Escape door to clear level (exactly 1)" },
-  { id: 4, name: "Rock", emoji: "📦", color: "bg-[#7c2d12]/30 border-orange-500", description: "Pushable boulder" },
-  { id: 16, name: "Hammer", emoji: "🔨", color: "bg-cyan-950 border-cyan-500", description: "Collect to break rocks" },
-  { id: 5, name: "Trap", emoji: "⚠️", color: "bg-rose-950 border-rose-500", description: "Spiked pressure plate hazard" },
-  { id: 7, name: "Key", emoji: "🔑", color: "bg-yellow-950 border-yellow-500", description: "Collect to unlock doors" },
-  { id: 8, name: "Locked Door", emoji: "🔒", color: "bg-[#451a03]/80 border-amber-600", description: "Open using a key" },
-  { id: 9, name: "Sentinel Enemy", emoji: "🤖", color: "bg-red-950 border-red-500", description: "Defeatable automated drone" },
-  { id: 10, name: "Coin", emoji: "🪙", color: "bg-amber-950 border-amber-400", description: "Collectible bonus gold" },
-  { id: 11, name: "Treasure Chest", emoji: "🎁", color: "bg-[#3f2001] border-yellow-600", description: "Open for major points" },
-  { id: 12, name: "Switch", emoji: "🟢", color: "bg-lime-950 border-lime-500", description: "Triggers energy gates" },
-  { id: 13, name: "Gate", emoji: "🔏", color: "bg-teal-950 border-teal-500", description: "Blocks path until switch is toggled" },
-  { id: 14, name: "Crystal", emoji: "💎", color: "bg-fuchsia-950 border-fuchsia-500", description: "Energy crystal harvest objective" },
-  { id: 15, name: "Checkpoint", emoji: "🚩", color: "bg-blue-950 border-blue-500", description: "Saves position mid-run" },
+  {
+    id: 0,
+    name: "Route",
+    emoji: "⬛",
+    color: "bg-[#090d16]",
+    description: "Walkable path for the hero",
+  },
+  {
+    id: 1,
+    name: "Wall",
+    emoji: "🧱",
+    color: "bg-[#272d3d] border-slate-700",
+    description: "Impassable obstacle",
+  },
+  {
+    id: 2,
+    name: "Start Position",
+    emoji: "🏁",
+    color: "bg-emerald-950 border-emerald-500",
+    description: "Hero spawn location (exactly 1)",
+  },
+  {
+    id: 3,
+    name: "Exit Goal",
+    emoji: "🚪",
+    color: "bg-purple-950 border-purple-500",
+    description: "Escape door to clear level (exactly 1)",
+  },
+  {
+    id: 4,
+    name: "Rock",
+    emoji: "📦",
+    color: "bg-[#7c2d12]/30 border-orange-500",
+    description: "Pushable boulder",
+  },
+  {
+    id: 16,
+    name: "Hammer",
+    emoji: "🔨",
+    color: "bg-cyan-950 border-cyan-500",
+    description: "Collect to break rocks",
+  },
+  {
+    id: 5,
+    name: "Trap",
+    emoji: "⚠️",
+    color: "bg-rose-950 border-rose-500",
+    description: "Spiked pressure plate hazard",
+  },
+  {
+    id: 7,
+    name: "Key",
+    emoji: "🔑",
+    color: "bg-yellow-950 border-yellow-500",
+    description: "Collect to unlock doors",
+  },
+  {
+    id: 8,
+    name: "Locked Door",
+    emoji: "🔒",
+    color: "bg-[#451a03]/80 border-amber-600",
+    description: "Open using a key",
+  },
+  {
+    id: 9,
+    name: "Sentinel Enemy",
+    emoji: "🤖",
+    color: "bg-red-950 border-red-500",
+    description: "Defeatable automated drone",
+  },
+  {
+    id: 10,
+    name: "Coin",
+    emoji: "🪙",
+    color: "bg-amber-950 border-amber-400",
+    description: "Collectible bonus gold",
+  },
+  {
+    id: 11,
+    name: "Treasure Chest",
+    emoji: "🎁",
+    color: "bg-[#3f2001] border-yellow-600",
+    description: "Open for major points",
+  },
+  {
+    id: 12,
+    name: "Switch",
+    emoji: "🟢",
+    color: "bg-lime-950 border-lime-500",
+    description: "Triggers energy gates",
+  },
+  {
+    id: 13,
+    name: "Gate",
+    emoji: "🔏",
+    color: "bg-teal-950 border-teal-500",
+    description: "Blocks path until switch is toggled",
+  },
+  {
+    id: 14,
+    name: "Crystal",
+    emoji: "💎",
+    color: "bg-fuchsia-950 border-fuchsia-500",
+    description: "Energy crystal harvest objective",
+  },
+  {
+    id: 15,
+    name: "Checkpoint",
+    emoji: "🚩",
+    color: "bg-blue-950 border-blue-500",
+    description: "Saves position mid-run",
+  },
 ];
 
 const THEMES = [
-  { id: 1, name: "Cave Ruins", desc: "Dark stone corridors", color: "from-slate-800 to-slate-950" },
-  { id: 2, name: "Coral Temple", desc: "Sunken aquatic chambers", color: "from-cyan-950 to-emerald-950" },
-  { id: 3, name: "Forgotten Mines", desc: "Volcanic magma caves", color: "from-orange-950 to-stone-950" },
-  { id: 4, name: "Sentinel Vault", desc: "Futuristic high-tech prison", color: "from-indigo-950 to-slate-900" },
-  { id: 5, name: "Grand Escape", desc: "Overgrown forest ruins", color: "from-emerald-900 to-stone-900" },
+  {
+    id: 1,
+    name: "Cave Ruins",
+    desc: "Dark stone corridors",
+    color: "from-slate-800 to-slate-950",
+  },
+  {
+    id: 2,
+    name: "Coral Temple",
+    desc: "Sunken aquatic chambers",
+    color: "from-cyan-950 to-emerald-950",
+  },
+  {
+    id: 3,
+    name: "Forgotten Mines",
+    desc: "Volcanic magma caves",
+    color: "from-orange-950 to-stone-950",
+  },
+  {
+    id: 4,
+    name: "Sentinel Vault",
+    desc: "Futuristic high-tech prison",
+    color: "from-indigo-950 to-slate-900",
+  },
+  {
+    id: 5,
+    name: "Grand Escape",
+    desc: "Overgrown forest ruins",
+    color: "from-emerald-900 to-stone-900",
+  },
 ];
 
 function LevelBuilderContent() {
@@ -72,12 +193,20 @@ function LevelBuilderContent() {
   // Playtest System States
   const [isPlaytesting, setIsPlaytesting] = useState(false);
   const [isPlaytestSolved, setIsPlaytestSolved] = useState(false);
-  
+
   // Playtest runtime states
   const [playtestGrid, setPlaytestGrid] = useState<number[][]>([]);
-  const [playtestPosition, setPlaytestPosition] = useState<Position>({ x: 0, y: 0 });
+  const [playtestPosition, setPlaytestPosition] = useState<Position>({
+    x: 0,
+    y: 0,
+  });
   const [playtestCodeTabs, setPlaytestCodeTabs] = useState<CodeTab[]>([
-    { id: "main", name: "main.js", content: "// Playtest Code\nfunction solveQuest() {\n  // Write code to test your custom level!\n  \n}\n\nsolveQuest();\n" }
+    {
+      id: "main",
+      name: "main.js",
+      content:
+        "// Playtest Code\nfunction solveQuest() {\n  // Write code to test your custom level!\n  \n}\n\nsolveQuest();\n",
+    },
   ]);
   const [playtestActiveTabId, setPlaytestActiveTabId] = useState("main");
   const [playtestIsRunning, setPlaytestIsRunning] = useState(false);
@@ -91,7 +220,9 @@ function LevelBuilderContent() {
   const [playtestHammers, setPlaytestHammers] = useState(0);
   const [playtestPushes, setPlaytestPushes] = useState(0);
   const [playtestError, setPlaytestError] = useState<string | null>(null);
-  const [shakeTrigger, setShakeTrigger] = useState<number | undefined>(undefined);
+  const [shakeTrigger, setShakeTrigger] = useState<number | undefined>(
+    undefined,
+  );
 
   // Protect route
   useEffect(() => {
@@ -115,7 +246,7 @@ function LevelBuilderContent() {
           setLevelDesc(cl.description);
           setIsPublished(cl.isPublished);
           setSelectedTheme(cl.mapData.rules?.theme || 1);
-          
+
           const loadedGrid = cl.mapData.grid;
           setGrid(loadedGrid);
           setGridHeight(loadedGrid.length);
@@ -156,7 +287,7 @@ function LevelBuilderContent() {
       }
       newGrid.push(row);
     }
-    
+
     // Place initial start/exit default markers inside if size fits
     if (w > 2 && h > 2) {
       newGrid[1][1] = 2; // Start position
@@ -168,9 +299,9 @@ function LevelBuilderContent() {
 
   const handleTileDraw = (x: number, y: number) => {
     if (isPlaytesting) return;
-    
+
     const nextGrid = grid.map((row) => [...row]);
-    
+
     // Rule: Only 1 start position allowed. Clear any existing 2
     if (activePaintTile === 2) {
       for (let r = 0; r < nextGrid.length; r++) {
@@ -279,42 +410,59 @@ function LevelBuilderContent() {
 
   const validateMap = (): { valid: boolean; errors: string[] } => {
     const errors: string[] = [];
-    
+
     // 1. One Start Position check
     const startCount = countTile(2);
     if (startCount !== 1) {
-      errors.push(startCount === 0 ? "Spawn point (🏁) is missing." : `Only 1 Spawn point is allowed (found ${startCount}).`);
+      errors.push(
+        startCount === 0
+          ? "Spawn point (🏁) is missing."
+          : `Only 1 Spawn point is allowed (found ${startCount}).`,
+      );
     }
 
     // 2. One Exit check
     const exitCount = countTile(3);
     if (exitCount !== 1) {
-      errors.push(exitCount === 0 ? "Exit door (🚪) is missing." : `Only 1 Exit door is allowed (found ${exitCount}).`);
+      errors.push(
+        exitCount === 0
+          ? "Exit door (🚪) is missing."
+          : `Only 1 Exit door is allowed (found ${exitCount}).`,
+      );
     }
 
     // 3. Empty map prevention
     let nonRouteOrWallCount = 0;
     for (let y = 0; y < grid.length; y++) {
       for (let x = 0; x < grid[y].length; x++) {
-        if (grid[y][x] !== 0 && grid[y][x] !== 1 && grid[y][x] !== 2 && grid[y][x] !== 3) {
+        if (
+          grid[y][x] !== 0 &&
+          grid[y][x] !== 1 &&
+          grid[y][x] !== 2 &&
+          grid[y][x] !== 3
+        ) {
           nonRouteOrWallCount++;
         }
       }
     }
     if (nonRouteOrWallCount === 0) {
-      errors.push("The quest grid is empty! Place some challenges like keys, enemies, switches, or crystals.");
+      errors.push(
+        "The quest grid is empty! Place some challenges like keys, enemies, switches, or crystals.",
+      );
     }
 
     // 4. Reachability path check
     if (startCount === 1 && exitCount === 1) {
       if (!checkPathExists()) {
-        errors.push("There is no path from the Start Position to the Exit. Break wall blockages!");
+        errors.push(
+          "There is no path from the Start Position to the Exit. Break wall blockages!",
+        );
       }
     }
 
     return {
       valid: errors.length === 0,
-      errors
+      errors,
     };
   };
 
@@ -400,8 +548,8 @@ function LevelBuilderContent() {
         crystals: true,
         switches: true,
         chests: true,
-        theme: selectedTheme
-      }
+        theme: selectedTheme,
+      },
     };
   };
 
@@ -416,7 +564,10 @@ function LevelBuilderContent() {
     const exitCount = countTile(3);
 
     if (startCount === 0 || exitCount === 0) {
-      showToast("Draft needs at least 1 Start Position and 1 Exit Goal.", "error");
+      showToast(
+        "Draft needs at least 1 Start Position and 1 Exit Goal.",
+        "error",
+      );
       return;
     }
 
@@ -424,7 +575,9 @@ function LevelBuilderContent() {
     const mapData = buildMapData();
 
     try {
-      const url = editId ? `/api/community-levels/${editId}` : "/api/community-levels";
+      const url = editId
+        ? `/api/community-levels/${editId}`
+        : "/api/community-levels";
       const method = editId ? "PUT" : "POST";
 
       const res = await fetch(url, {
@@ -442,7 +595,7 @@ function LevelBuilderContent() {
 
       const data = await res.json();
       showToast("Quest draft saved successfully!", "success");
-      
+
       if (!editId && data.level?.id) {
         router.push(`/builder?id=${data.level.id}`);
       }
@@ -468,7 +621,10 @@ function LevelBuilderContent() {
     }
 
     if (!isPlaytestSolved) {
-      showToast("Level must be tested and successfully solved in Playtest Mode before publishing!", "error");
+      showToast(
+        "Level must be tested and successfully solved in Playtest Mode before publishing!",
+        "error",
+      );
       return;
     }
 
@@ -476,7 +632,9 @@ function LevelBuilderContent() {
     const mapData = buildMapData();
 
     try {
-      const url = editId ? `/api/community-levels/${editId}` : "/api/community-levels";
+      const url = editId
+        ? `/api/community-levels/${editId}`
+        : "/api/community-levels";
       const method = editId ? "PUT" : "POST";
 
       const res = await fetch(url, {
@@ -492,7 +650,10 @@ function LevelBuilderContent() {
 
       if (!res.ok) throw new Error("Failed to publish level");
 
-      showToast("Your Quest has been published to the community board!", "success");
+      showToast(
+        "Your Quest has been published to the community board!",
+        "success",
+      );
       router.push("/community");
     } catch (err) {
       console.error(err);
@@ -591,7 +752,7 @@ function LevelBuilderContent() {
         chestsOpened: 0,
         switchesActivated: 0,
         hammersCount: 0,
-      }
+      },
     );
 
     if (!frames || frames.length === 0) {
@@ -620,7 +781,7 @@ function LevelBuilderContent() {
       if (!isRunningRef.current) break;
 
       const frame = frames[i];
-      
+
       setPlaytestPosition(frame.position);
       setPlaytestGrid(frame.grid);
       setPlaytestHp(frame.hp);
@@ -718,9 +879,24 @@ function LevelBuilderContent() {
   if (authLoading || isLoadingDraft) {
     return (
       <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-sans">
-        <svg className="animate-spin h-8 w-8 text-emerald-450" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+        <svg
+          className="animate-spin h-8 w-8 text-emerald-450"
+          fill="none"
+          viewBox="0 0 24 24"
+        >
+          <circle
+            className="opacity-25"
+            cx="12"
+            cy="12"
+            r="10"
+            stroke="currentColor"
+            strokeWidth="4"
+          />
+          <path
+            className="opacity-75"
+            fill="currentColor"
+            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+          />
         </svg>
         <span className="text-sm font-semibold tracking-wider uppercase text-emerald-400 animate-pulse">
           Loading Architect Sanctum...
@@ -734,7 +910,6 @@ function LevelBuilderContent() {
       <Navbar />
 
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 flex flex-col lg:flex-row gap-6 relative z-10">
-        
         {/* Left Panel: Level Settings */}
         <section className="w-full lg:w-80 shrink-0 flex flex-col gap-5">
           <div className="pixel-box bg-[#0a0f1d] p-5 border-4 border-black flex flex-col gap-4">
@@ -786,8 +961,10 @@ function LevelBuilderContent() {
                   onChange={(e) => setGridWidth(Number(e.target.value))}
                   className="w-full px-2 py-1.5 bg-slate-950 border-2 border-black outline-none font-sans text-xs focus:border-yellow-400 cursor-pointer"
                 >
-                  {[8, 10, 12, 14, 16].map((sz) => (
-                    <option key={sz} value={sz}>{sz} Tiles</option>
+                  {[14, 16, 18, 24, 26, 28, 30].map((sz) => (
+                    <option key={sz} value={sz}>
+                      {sz} Tiles
+                    </option>
                   ))}
                 </select>
               </div>
@@ -801,8 +978,10 @@ function LevelBuilderContent() {
                   onChange={(e) => setGridHeight(Number(e.target.value))}
                   className="w-full px-2 py-1.5 bg-slate-950 border-2 border-black outline-none font-sans text-xs focus:border-yellow-400 cursor-pointer"
                 >
-                  {[8, 10, 12, 14, 16].map((sz) => (
-                    <option key={sz} value={sz}>{sz} Tiles</option>
+                  {[8, 10, 12].map((sz) => (
+                    <option key={sz} value={sz}>
+                      {sz} Tiles
+                    </option>
                   ))}
                 </select>
               </div>
@@ -825,8 +1004,12 @@ function LevelBuilderContent() {
                         : "border-black bg-slate-900/60 hover:bg-slate-900"
                     }`}
                   >
-                    <span className="font-retro text-[9px] text-white uppercase">{th.name}</span>
-                    <span className="text-[8px] text-slate-450 italic mt-0.5">{th.desc}</span>
+                    <span className="font-retro text-[9px] text-white uppercase">
+                      {th.name}
+                    </span>
+                    <span className="text-[8px] text-slate-450 italic mt-0.5">
+                      {th.desc}
+                    </span>
                   </button>
                 ))}
               </div>
@@ -861,11 +1044,15 @@ function LevelBuilderContent() {
             <h3 className="font-retro text-[9px] text-slate-400 uppercase tracking-widest block mb-1">
               Publishing Options
             </h3>
-            
+
             {editId && (
               <div className="px-3 py-1.5 border-2 border-black bg-slate-950 text-center mb-1">
-                <span className="font-retro text-[8px] text-slate-500 block uppercase">Status</span>
-                <span className={`font-retro text-[10px] uppercase block mt-0.5 ${isPublished ? "text-emerald-450" : "text-amber-500"}`}>
+                <span className="font-retro text-[8px] text-slate-500 block uppercase">
+                  Status
+                </span>
+                <span
+                  className={`font-retro text-[10px] uppercase block mt-0.5 ${isPublished ? "text-emerald-450" : "text-amber-500"}`}
+                >
                   {isPublished ? "Published Board" : "Local Draft"}
                 </span>
               </div>
@@ -900,7 +1087,7 @@ function LevelBuilderContent() {
                 {isSaving ? "Publishing..." : "Publish Level"}
               </button>
             )}
-            
+
             {!isPlaytestSolved && (
               <p className="text-[9px] text-amber-500/80 font-retro uppercase tracking-widest text-center mt-1">
                 ⚠️ Playtest Solved required to Publish!
@@ -911,32 +1098,43 @@ function LevelBuilderContent() {
 
         {/* Center Panel: Grid Editor canvas */}
         <section className="flex-1 flex flex-col items-center justify-center bg-slate-950/80 border-4 border-black p-4 md:p-8 pixel-box relative min-h-[480px]">
-          
           <div className="absolute top-3 left-4 font-retro text-[8px] text-slate-500 uppercase tracking-widest">
-            {isPlaytesting ? "PLAYTEST ACTIVE (SIMULATION)" : "DESIGN DECK: CLICK AND DRAG TO PAINT"}
+            {isPlaytesting
+              ? "PLAYTEST ACTIVE (SIMULATION)"
+              : "DESIGN DECK: CLICK AND DRAG TO PAINT"}
           </div>
 
           <div
             className="grid border-4 border-black bg-slate-950 p-1 select-none"
             style={{
               gridTemplateColumns: `repeat(${gridWidth}, minmax(0, 1fr))`,
+              gridTemplateRows: `repeat(${gridHeight}, minmax(0, 1fr))`,
               width: "100%",
               maxWidth: "500px",
-              aspectRatio: "1/1",
+              maxHeight: "55vh",
+              aspectRatio: `${gridWidth} / ${gridHeight}`,
+              margin: "0 auto",
             }}
           >
             {grid.map((row, y) =>
               row.map((tile, x) => {
-                const isBorder = x === 0 || y === 0 || x === gridWidth - 1 || y === gridHeight - 1;
-                const def = TILE_PALETTE.find((t) => t.id === tile) || TILE_PALETTE[0];
-                
+                const isBorder =
+                  x === 0 ||
+                  y === 0 ||
+                  x === gridWidth - 1 ||
+                  y === gridHeight - 1;
+                const def =
+                  TILE_PALETTE.find((t) => t.id === tile) || TILE_PALETTE[0];
+
                 return (
                   <button
                     key={`${x}-${y}`}
                     onMouseDown={() => handleCellMouseDown(x, y)}
                     onMouseEnter={() => handleCellMouseEnter(x, y)}
                     className={`aspect-square flex items-center justify-center text-xs md:text-sm border transition-all relative ${def.color} ${
-                      isBorder ? "opacity-75" : "hover:scale-105 active:scale-95 z-10"
+                      isBorder
+                        ? "opacity-75"
+                        : "hover:scale-105 active:scale-95 z-10"
                     }`}
                     title={def.name}
                     type="button"
@@ -952,7 +1150,7 @@ function LevelBuilderContent() {
                     </span>
                   </button>
                 );
-              })
+              }),
             )}
           </div>
         </section>
@@ -997,7 +1195,10 @@ function LevelBuilderContent() {
                 {TILE_PALETTE.find((t) => t.id === activePaintTile)?.name}
               </span>
               <p className="text-[9px] text-slate-450 leading-relaxed font-medium mt-1">
-                {TILE_PALETTE.find((t) => t.id === activePaintTile)?.description}
+                {
+                  TILE_PALETTE.find((t) => t.id === activePaintTile)
+                    ?.description
+                }
               </p>
             </div>
           </div>
@@ -1007,7 +1208,6 @@ function LevelBuilderContent() {
       {/* Playtest Overlay/Console drawer */}
       {isPlaytesting && (
         <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col animate-in fade-in duration-200">
-          
           {/* Top Panel controls */}
           <div className="h-14 bg-slate-900 border-b border-black flex items-center justify-between px-6 shrink-0">
             <div className="flex items-center gap-3">
@@ -1016,7 +1216,10 @@ function LevelBuilderContent() {
               </span>
               <div className="h-4 w-px bg-slate-800" />
               <span className="text-[10px] font-bold text-slate-400 uppercase">
-                Quest Name: <span className="text-white">{levelName || "Untethered Blueprint"}</span>
+                Quest Name:{" "}
+                <span className="text-white">
+                  {levelName || "Untethered Blueprint"}
+                </span>
               </span>
             </div>
 
@@ -1060,22 +1263,28 @@ function LevelBuilderContent() {
             {/* Stats panel overlays */}
             <div className="absolute top-4 left-4 bg-slate-900/95 border-2 border-black p-3 flex flex-col gap-1 font-mono text-[9px] z-20 min-w-[120px]">
               <div className="flex items-center gap-1.5 text-rose-400">
-                <span>❤️</span> HP: <span className="font-bold ml-auto">{playtestHp}%</span>
+                <span>❤️</span> HP:{" "}
+                <span className="font-bold ml-auto">{playtestHp}%</span>
               </div>
               <div className="flex items-center gap-1.5 text-yellow-400">
-                <span>🪙</span> Coins: <span className="font-bold ml-auto">{playtestCoins}</span>
+                <span>🪙</span> Coins:{" "}
+                <span className="font-bold ml-auto">{playtestCoins}</span>
               </div>
               <div className="flex items-center gap-1.5 text-fuchsia-400">
-                <span>💎</span> Gems: <span className="font-bold ml-auto">{playtestCrystals}</span>
+                <span>💎</span> Gems:{" "}
+                <span className="font-bold ml-auto">{playtestCrystals}</span>
               </div>
               <div className="flex items-center gap-1.5 text-cyan-400">
-                <span>🔑</span> Keys: <span className="font-bold ml-auto">{playtestKeys}</span>
+                <span>🔑</span> Keys:{" "}
+                <span className="font-bold ml-auto">{playtestKeys}</span>
               </div>
               <div className="flex items-center gap-1.5 text-teal-400 border-t border-slate-800 mt-1 pt-1">
-                <span>🔨</span> Hammers: <span className="font-bold ml-auto">{playtestHammers}</span>
+                <span>🔨</span> Hammers:{" "}
+                <span className="font-bold ml-auto">{playtestHammers}</span>
               </div>
               <div className="flex items-center gap-1.5 text-orange-400">
-                <span>📦</span> Pushes: <span className="font-bold ml-auto">{playtestPushes}</span>
+                <span>📦</span> Pushes:{" "}
+                <span className="font-bold ml-auto">{playtestPushes}</span>
               </div>
             </div>
 
@@ -1105,7 +1314,8 @@ function LevelBuilderContent() {
                   Quest Solved!
                 </h3>
                 <p className="text-[11px] text-slate-300 max-w-sm mt-2 font-medium">
-                  Congratulations! Your solution code successfully completed all objectives. You are now authorized to publish this level.
+                  Congratulations! Your solution code successfully completed all
+                  objectives. You are now authorized to publish this level.
                 </p>
                 <button
                   onClick={handleExitPlaytest}
@@ -1119,7 +1329,9 @@ function LevelBuilderContent() {
             {/* Runtime compiler error display */}
             {playtestError && (
               <div className="absolute bottom-4 left-4 right-4 bg-red-950/90 border-2 border-red-500/60 p-3.5 z-30 font-mono text-[10px] text-red-350 rounded-xl max-w-md animate-in slide-in-from-bottom duration-250">
-                <p className="font-black uppercase tracking-wider text-red-400">Compiler/Runtime Error:</p>
+                <p className="font-black uppercase tracking-wider text-red-400">
+                  Compiler/Runtime Error:
+                </p>
                 <p className="mt-1 font-medium">{playtestError}</p>
               </div>
             )}
@@ -1132,17 +1344,34 @@ function LevelBuilderContent() {
 
 export default function LevelBuilder() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-sans">
-        <svg className="animate-spin h-8 w-8 text-emerald-450" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-        </svg>
-        <span className="text-sm font-semibold tracking-wider uppercase text-emerald-400 animate-pulse">
-          Loading Architect Sanctum...
-        </span>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-sans">
+          <svg
+            className="animate-spin h-8 w-8 text-emerald-450"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"
+            />
+          </svg>
+          <span className="text-sm font-semibold tracking-wider uppercase text-emerald-400 animate-pulse">
+            Loading Architect Sanctum...
+          </span>
+        </div>
+      }
+    >
       <LevelBuilderContent />
     </Suspense>
   );

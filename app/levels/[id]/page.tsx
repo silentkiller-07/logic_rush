@@ -204,6 +204,8 @@ export default function LevelPlayPage({
     isRunningRef.current = isRunning;
   }, [isRunning]);
 
+  const playIncrementedRef = useRef<string | null>(null);
+
   // Auth Protection Redirect
   useEffect(() => {
     if (!loading && !user) {
@@ -254,10 +256,13 @@ export default function LevelPlayPage({
             }
           };
           setCommunityLevel(mappedLevel);
-          // Increment play count
-          fetch(`/api/community-levels/${cl.id}/play`, { method: "POST" }).catch((err) =>
-            console.error("Error incrementing play count:", err)
-          );
+          // Increment play count (only once per level ID per mount)
+          if (playIncrementedRef.current !== cl.id) {
+            playIncrementedRef.current = cl.id;
+            fetch(`/api/community-levels/${cl.id}/play`, { method: "POST" }).catch((err) =>
+              console.error("Error incrementing play count:", err)
+            );
+          }
         })
         .catch((err) => {
           console.error("Error loading community level:", err);
