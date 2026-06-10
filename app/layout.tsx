@@ -16,13 +16,23 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Logic Rush | Pixel-Art Coding Adventure",
-  description: "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
-  keywords: ["programming game", "learn coding", "javascript puzzle", "indie game", "logic rush", "pixel-art game", "retro programming"],
+  description:
+    "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
+  keywords: [
+    "programming game",
+    "learn coding",
+    "javascript puzzle",
+    "indie game",
+    "logic rush",
+    "pixel-art game",
+    "retro programming",
+  ],
   authors: [{ name: "Logic Rush Team" }],
   openGraph: {
     title: "Logic Rush | Pixel-Art Coding Adventure",
-    description: "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
-    url: "https://logicrush.edu",
+    description:
+      "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
+    url: "https://logicrush.vercel.app",
     siteName: "Logic Rush",
     images: [
       {
@@ -37,7 +47,8 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Logic Rush | Pixel-Art Coding Adventure",
-    description: "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
+    description:
+      "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
     images: ["/logo.png"],
   },
 };
@@ -60,4 +71,3 @@ export default function RootLayout({
     </html>
   );
 }
-

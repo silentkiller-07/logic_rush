@@ -24,8 +24,8 @@ export default function Head() {
             "@context": "https://schema.org",
             "@type": "Organization",
             name: "Logic Rush",
-            url: "https://logicrush.edu",
-            logo: "https://logicrush.edu/logo.png",
+            url: "https://logicrush.vercel.app",
+            logo: "https://logicrush.vercel.app/logo.png",
           }),
         }}
       />
