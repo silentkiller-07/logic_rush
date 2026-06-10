@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { ObjectId } from "mongodb";
+import { syncCreatorPublishCount } from "@/lib/stats";
 
 // GET /api/community-levels/[id] - Fetch details of a single level
 export async function GET(
@@ -117,6 +118,8 @@ export async function PUT(
       { _id: queryId },
       { $set: updatePayload }
     );
+
+    await syncCreatorPublishCount(db, user.userId, user.name);
     
     const updatedLevel = await db.collection("community_levels").findOne({ _id: queryId });
     
@@ -175,6 +178,7 @@ export async function DELETE(
     }
     
     await db.collection("community_levels").deleteOne({ _id: queryId });
+    await syncCreatorPublishCount(db, user.userId, user.name);
     
     return NextResponse.json({ success: true, message: "Level deleted successfully" });
   } catch (error) {

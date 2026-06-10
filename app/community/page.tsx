@@ -16,6 +16,7 @@ interface CommunityLevel {
   isPublished: boolean;
   playCount: number;
   likeCount: number;
+  completionCount: number;
   likedBy: string[];
   createdAt: string;
   updatedAt: string;
@@ -43,8 +44,8 @@ export default function CommunityPage() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  // Navigation tabs: 'browse' or 'workshop'
-  const [activeTab, setActiveTab] = useState<"browse" | "workshop">("browse");
+  // Navigation tabs: 'browse', 'workshop', or 'leaderboard'
+  const [activeTab, setActiveTab] = useState<"browse" | "workshop" | "leaderboard">("browse");
 
   // Public browse states
   const [publicLevels, setPublicLevels] = useState<CommunityLevel[]>([]);
@@ -56,6 +57,51 @@ export default function CommunityPage() {
   const [myLevels, setMyLevels] = useState<CommunityLevel[]>([]);
   const [workshopLoading, setWorkshopLoading] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  interface CreatorStats {
+    publishedLevelsCount: number;
+    totalPlays: number;
+    totalCompletions: number;
+    totalLikes: number;
+    totalUniquePlayers: number;
+  }
+  const [creatorStats, setCreatorStats] = useState<CreatorStats | null>(null);
+
+  // Leaderboard states
+  interface LeaderboardCreator {
+    userId: string;
+    creatorName: string;
+    publishedLevelsCount: number;
+    totalPlays: number;
+    totalCompletions: number;
+    totalLikes: number;
+    totalUniquePlayers: number;
+  }
+  interface LeaderboardLevel {
+    id: string;
+    name: string;
+    creatorName: string;
+    playCount: number;
+    likeCount: number;
+    completionCount: number;
+    theme: number;
+  }
+  interface LeaderboardData {
+    creators: {
+      byLikes: LeaderboardCreator[];
+      byPlays: LeaderboardCreator[];
+      byCompletions: LeaderboardCreator[];
+    };
+    levels: {
+      byPlays: LeaderboardLevel[];
+      byLikes: LeaderboardLevel[];
+      byCompletions: LeaderboardLevel[];
+    };
+  }
+  const [leaderboardData, setLeaderboardData] = useState<LeaderboardData | null>(null);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const [creatorSortCategory, setCreatorSortCategory] = useState<"likes" | "plays" | "completions">("likes");
+  const [levelSortCategory, setLevelSortCategory] = useState<"plays" | "likes" | "completions">("plays");
 
   // Fetch public community levels
   const fetchPublicLevels = async () => {
@@ -86,11 +132,28 @@ export default function CommunityPage() {
       if (!res.ok) throw new Error("Failed to fetch workshop levels");
       const data = await res.json();
       setMyLevels(data.levels || []);
+      setCreatorStats(data.creatorStats || null);
     } catch (err) {
       console.error(err);
       showToast("Error loading workshop levels", "error");
     } finally {
       setWorkshopLoading(false);
+    }
+  };
+
+  // Fetch leaderboard statistics
+  const fetchLeaderboards = async () => {
+    setLeaderboardLoading(true);
+    try {
+      const res = await fetch("/api/community-leaderboards");
+      if (!res.ok) throw new Error("Failed to fetch leaderboards");
+      const data = await res.json();
+      setLeaderboardData(data);
+    } catch (err) {
+      console.error(err);
+      showToast("Error loading leaderboards", "error");
+    } finally {
+      setLeaderboardLoading(false);
     }
   };
 
@@ -107,6 +170,13 @@ export default function CommunityPage() {
       fetchMyLevels();
     }
   }, [activeTab, user]);
+
+  // Trigger leaderboard fetch
+  useEffect(() => {
+    if (activeTab === "leaderboard") {
+      fetchLeaderboards();
+    }
+  }, [activeTab]);
 
   // Handle like toggle
   const handleLikeToggle = async (levelId: string) => {
@@ -239,6 +309,17 @@ export default function CommunityPage() {
               💼 MY WORKSHOP
             </button>
           )}
+
+          <button
+            onClick={() => setActiveTab("leaderboard")}
+            className={`px-6 py-3 border-t-4 border-x-4 border-black -mb-1 transition-all ${
+              activeTab === "leaderboard"
+                ? "bg-[#0c1220] text-yellow-400 border-t-yellow-500 font-bold"
+                : "bg-slate-900/40 text-slate-500 border-transparent hover:text-slate-350"
+            }`}
+          >
+            🏆 LEADERBOARDS
+          </button>
         </div>
 
         {/* Tab 1: Browse Public Levels */}
@@ -333,6 +414,16 @@ export default function CommunityPage() {
                           <span title={`${lvl.playCount} plays`}>
                             👣 {lvl.playCount}
                           </span>
+
+                          <span title={`${lvl.completionCount || 0} completions`}>
+                            🎓 {lvl.completionCount || 0}
+                          </span>
+
+                          {lvl.playCount > 0 && (
+                            <span title="Completion Rate" className="text-emerald-400 font-bold">
+                              🏆 {Math.min(100, Math.round(((lvl.completionCount || 0) / lvl.playCount) * 100))}%
+                            </span>
+                          )}
                           
                           <button
                             onClick={() => handleLikeToggle(lvl.id)}
@@ -364,6 +455,37 @@ export default function CommunityPage() {
         {activeTab === "workshop" && user && (
           <div className="space-y-6">
             
+            {/* Creator Statistics Dashboard */}
+            {creatorStats && !workshopLoading && (
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                <div className="pixel-box bg-[#0a0f1d] border-4 border-black p-4 text-center">
+                  <span className="text-xl block">🗺️</span>
+                  <div className="font-retro text-[7px] text-slate-500 uppercase tracking-widest mt-1">Levels Created</div>
+                  <div className="font-retro text-xs text-yellow-400 font-bold mt-1">{creatorStats.publishedLevelsCount}</div>
+                </div>
+                <div className="pixel-box bg-[#0a0f1d] border-4 border-black p-4 text-center">
+                  <span className="text-xl block">❤️</span>
+                  <div className="font-retro text-[7px] text-slate-500 uppercase tracking-widest mt-1">Likes Received</div>
+                  <div className="font-retro text-xs text-rose-500 font-bold mt-1">{creatorStats.totalLikes}</div>
+                </div>
+                <div className="pixel-box bg-[#0a0f1d] border-4 border-black p-4 text-center">
+                  <span className="text-xl block">👣</span>
+                  <div className="font-retro text-[7px] text-slate-500 uppercase tracking-widest mt-1">Plays Received</div>
+                  <div className="font-retro text-xs text-cyan-400 font-bold mt-1">{creatorStats.totalPlays}</div>
+                </div>
+                <div className="pixel-box bg-[#0a0f1d] border-4 border-black p-4 text-center">
+                  <span className="text-xl block">🎓</span>
+                  <div className="font-retro text-[7px] text-slate-500 uppercase tracking-widest mt-1">Completions</div>
+                  <div className="font-retro text-xs text-emerald-400 font-bold mt-1">{creatorStats.totalCompletions}</div>
+                </div>
+                <div className="pixel-box bg-[#0a0f1d] border-4 border-black p-4 text-center col-span-2 sm:col-span-1">
+                  <span className="text-xl block">👥</span>
+                  <div className="font-retro text-[7px] text-slate-500 uppercase tracking-widest mt-1">Unique Players</div>
+                  <div className="font-retro text-xs text-purple-400 font-bold mt-1">{creatorStats.totalUniquePlayers}</div>
+                </div>
+              </div>
+            )}
+
             {workshopLoading ? (
               <div className="flex justify-center items-center py-20 flex-col gap-3">
                 <div className="animate-spin h-8 w-8 border-4 border-emerald-500 border-t-transparent rounded-full" />
@@ -424,9 +546,15 @@ export default function CommunityPage() {
                       {/* Workshop Controls & stats */}
                       <div className="mt-5 pt-3 border-t border-black/40 space-y-3">
                         {/* Stats row */}
-                        <div className="flex items-center gap-3 text-slate-500 text-[9px] font-retro uppercase">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-slate-500 text-[9px] font-retro uppercase">
                           <span>👣 {lvl.playCount} Plays</span>
                           <span>❤️ {lvl.likeCount} Likes</span>
+                          <span>🎓 {lvl.completionCount || 0} Completions</span>
+                          {lvl.playCount > 0 && (
+                            <span className="text-emerald-400 font-bold">
+                              🏆 {Math.min(100, Math.round(((lvl.completionCount || 0) / lvl.playCount) * 100))}%
+                            </span>
+                          )}
                         </div>
 
                         {/* Actions buttons */}
@@ -458,6 +586,196 @@ export default function CommunityPage() {
                     </div>
                   );
                 })}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tab 3: Leaderboards */}
+        {activeTab === "leaderboard" && (
+          <div className="space-y-6">
+            {leaderboardLoading ? (
+              <div className="flex justify-center items-center py-20 flex-col gap-3">
+                <div className="animate-spin h-8 w-8 border-4 border-emerald-500 border-t-transparent rounded-full" />
+                <span className="font-retro text-[9px] text-emerald-450 uppercase tracking-widest animate-pulse">
+                  Decrypting Ledger Scrolls...
+                </span>
+              </div>
+            ) : !leaderboardData ? (
+              <div className="pixel-box bg-[#0a0f1d] border-4 border-black p-12 text-center">
+                <h3 className="font-retro text-xs text-slate-400 uppercase">No Data Decoded</h3>
+                <p className="text-[11px] text-slate-500 mt-2 font-medium">
+                  We could not parse leaderboard registers. Please try again.
+                </p>
+                <button onClick={fetchLeaderboards} className="pixel-btn pixel-btn-emerald py-2 px-4 text-[9px] mt-6">
+                  Retry fetch
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Left Panel: Global Creators Leaderboard */}
+                <div className="pixel-box bg-[#080d1a] border-4 border-black p-6 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between border-b-2 border-black pb-3">
+                      <h3 className="font-retro text-xs text-yellow-400 uppercase tracking-wider">
+                        🏆 Global Creators
+                      </h3>
+                      <select
+                        value={creatorSortCategory}
+                        onChange={(e) => setCreatorSortCategory(e.target.value as any)}
+                        className="px-2 py-1 bg-slate-950 border border-black outline-none font-sans text-[10px] focus:border-yellow-400 cursor-pointer text-slate-350"
+                      >
+                        <option value="likes">Rank by Likes ❤️</option>
+                        <option value="plays">Rank by Plays 👣</option>
+                        <option value="completions">Rank by Completions 🎓</option>
+                      </select>
+                    </div>
+
+                    <div className="mt-4 space-y-2.5">
+                      {/* Table Header */}
+                      <div className="grid grid-cols-12 text-[8px] font-retro text-slate-500 uppercase tracking-wider pb-1 border-b border-black/35 px-2">
+                        <div className="col-span-1 text-center">Rank</div>
+                        <div className="col-span-5">Creator</div>
+                        <div className="col-span-2 text-center">Levels</div>
+                        <div className="col-span-2 text-center">Players</div>
+                        <div className="col-span-2 text-right">Score</div>
+                      </div>
+
+                      {/* Rows */}
+                      {(() => {
+                        const list =
+                          creatorSortCategory === "likes"
+                            ? leaderboardData.creators.byLikes
+                            : creatorSortCategory === "plays"
+                            ? leaderboardData.creators.byPlays
+                            : leaderboardData.creators.byCompletions;
+
+                        if (list.length === 0) {
+                          return (
+                            <p className="text-[10px] text-slate-505 py-6 text-center font-medium">
+                              No creators listed in this category yet.
+                            </p>
+                          );
+                        }
+
+                        return list.map((creator, index) => {
+                          const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : null;
+                          const score =
+                            creatorSortCategory === "likes"
+                              ? `${creator.totalLikes} ❤️`
+                              : creatorSortCategory === "plays"
+                              ? `${creator.totalPlays} 👣`
+                              : `${creator.totalCompletions} 🎓`;
+
+                          return (
+                            <div
+                              key={creator.userId}
+                              className={`grid grid-cols-12 items-center py-2 px-2 border border-black/20 text-[10px] ${
+                                user?.userId === creator.userId ? "bg-yellow-500/10 border-yellow-500/30 text-yellow-300" : "bg-slate-950/30"
+                              }`}
+                            >
+                              <div className="col-span-1 text-center font-retro text-[9px]">
+                                {medal || index + 1}
+                              </div>
+                              <div className="col-span-5 font-bold truncate pr-2">
+                                {creator.creatorName}
+                              </div>
+                              <div className="col-span-2 text-center font-retro text-[9px] text-slate-400">
+                                {creator.publishedLevelsCount}
+                              </div>
+                              <div className="col-span-2 text-center font-retro text-[9px] text-slate-400">
+                                {creator.totalUniquePlayers}
+                              </div>
+                              <div className="col-span-2 text-right font-retro text-[9px] font-bold text-white">
+                                {score}
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Right Panel: Top Levels Leaderboard */}
+                <div className="pixel-box bg-[#080d1a] border-4 border-black p-6 flex flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between border-b-2 border-black pb-3">
+                      <h3 className="font-retro text-xs text-yellow-400 uppercase tracking-wider">
+                        🗺️ Top Quests
+                      </h3>
+                      <select
+                        value={levelSortCategory}
+                        onChange={(e) => setLevelSortCategory(e.target.value as any)}
+                        className="px-2 py-1 bg-slate-950 border border-black outline-none font-sans text-[10px] focus:border-yellow-400 cursor-pointer text-slate-350"
+                      >
+                        <option value="plays">Most Played 👣</option>
+                        <option value="likes">Most Liked ❤️</option>
+                        <option value="completions">Most Completed 🎓</option>
+                      </select>
+                    </div>
+
+                    <div className="mt-4 space-y-2.5">
+                      {/* Table Header */}
+                      <div className="grid grid-cols-12 text-[8px] font-retro text-slate-500 uppercase tracking-wider pb-1 border-b border-black/35 px-2">
+                        <div className="col-span-1 text-center">Rank</div>
+                        <div className="col-span-5">Level Name</div>
+                        <div className="col-span-3">Creator</div>
+                        <div className="col-span-3 text-right">Score</div>
+                      </div>
+
+                      {/* Rows */}
+                      {(() => {
+                        const list =
+                          levelSortCategory === "plays"
+                            ? leaderboardData.levels.byPlays
+                            : levelSortCategory === "likes"
+                            ? leaderboardData.levels.byLikes
+                            : leaderboardData.levels.byCompletions;
+
+                        if (list.length === 0) {
+                          return (
+                            <p className="text-[10px] text-slate-505 py-6 text-center font-medium">
+                              No quests listed in this category yet.
+                            </p>
+                          );
+                        }
+
+                        return list.map((lvl, index) => {
+                          const medal = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : null;
+                          const score =
+                            levelSortCategory === "plays"
+                              ? `${lvl.playCount} 👣`
+                              : levelSortCategory === "likes"
+                              ? `${lvl.likeCount} ❤️`
+                              : `${lvl.completionCount} 🎓`;
+
+                          return (
+                            <div
+                              key={lvl.id}
+                              className="grid grid-cols-12 items-center py-2 px-2 border border-black/20 bg-slate-950/30 text-[10px] hover:bg-slate-900/50 transition-colors"
+                            >
+                              <div className="col-span-1 text-center font-retro text-[9px]">
+                                {medal || index + 1}
+                              </div>
+                              <div className="col-span-5 font-bold truncate pr-2">
+                                <Link href={`/levels/${lvl.id}`} className="hover:text-yellow-400 hover:underline">
+                                  {lvl.name}
+                                </Link>
+                              </div>
+                              <div className="col-span-3 truncate text-slate-400">
+                                {lvl.creatorName}
+                              </div>
+                              <div className="col-span-3 text-right font-retro text-[9px] font-bold text-white">
+                                {score}
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()}
+                    </div>
+                  </div>
+                </div>
               </div>
             )}
           </div>

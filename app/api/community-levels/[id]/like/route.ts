@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedUser } from "@/lib/auth";
+import { toggleLike } from "@/lib/stats";
 import { ObjectId } from "mongodb";
 
 // POST /api/community-levels/[id]/like - Toggle like/unlike for a level
@@ -29,31 +30,12 @@ export async function POST(
       return NextResponse.json({ error: "Level not found" }, { status: 404 });
     }
     
-    const likedBy = level.likedBy || [];
-    const hasLiked = likedBy.includes(user.userId);
-    
-    let updateDoc;
-    if (hasLiked) {
-      // Unlike: remove userId from array and decrement count
-      updateDoc = {
-        $pull: { likedBy: user.userId },
-        $inc: { likeCount: -1 }
-      };
-    } else {
-      // Like: add userId to array and increment count
-      updateDoc = {
-        $addToSet: { likedBy: user.userId },
-        $inc: { likeCount: 1 }
-      };
-    }
-    
-    await db.collection("community_levels").updateOne({ _id: queryId }, updateDoc);
-    
+    const hasLiked = await toggleLike(db, user.userId, id);
     const updatedLevel = await db.collection("community_levels").findOne({ _id: queryId });
     
     return NextResponse.json({
       success: true,
-      hasLiked: !hasLiked,
+      hasLiked,
       likeCount: updatedLevel!.likeCount || 0
     });
   } catch (error) {

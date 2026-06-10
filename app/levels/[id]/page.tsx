@@ -205,6 +205,7 @@ export default function LevelPlayPage({
   }, [isRunning]);
 
   const playIncrementedRef = useRef<string | null>(null);
+  const completedIncrementedRef = useRef<string | null>(null);
 
   // Auth Protection Redirect
   useEffect(() => {
@@ -751,6 +752,13 @@ export default function LevelPlayPage({
       setIsRunning(false);
       if (typeof activeLevel.id === "number") {
         await completeLevel(activeLevel.id);
+      } else {
+        if (completedIncrementedRef.current !== activeLevel.id) {
+          completedIncrementedRef.current = activeLevel.id;
+          fetch(`/api/community-levels/${activeLevel.id}/complete`, { method: "POST" }).catch((err) =>
+            console.error("Error submitting level completion:", err)
+          );
+        }
       }
       return;
     }

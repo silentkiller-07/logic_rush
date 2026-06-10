@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { ObjectId } from "mongodb";
+import { syncCreatorPublishCount } from "@/lib/stats";
 
 // GET /api/community-levels - Fetch published community levels
 export async function GET(req: NextRequest) {
@@ -48,6 +49,7 @@ export async function GET(req: NextRequest) {
       isPublished: lvl.isPublished,
       playCount: lvl.playCount || 0,
       likeCount: lvl.likeCount || 0,
+      completionCount: lvl.completionCount || 0,
       likedBy: lvl.likedBy || [],
       createdAt: lvl.createdAt,
       updatedAt: lvl.updatedAt
@@ -95,6 +97,10 @@ export async function POST(req: NextRequest) {
     };
     
     const result = await db.collection("community_levels").insertOne(newLevel);
+    
+    if (newLevel.isPublished) {
+      await syncCreatorPublishCount(db, user.userId, user.name);
+    }
     
     return NextResponse.json({
       success: true,

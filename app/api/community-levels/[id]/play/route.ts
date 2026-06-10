@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
+import { getAuthenticatedUser } from "@/lib/auth";
+import { recordPlay } from "@/lib/stats";
 import { ObjectId } from "mongodb";
 
 // POST /api/community-levels/[id]/play - Increment level play count
@@ -10,6 +12,11 @@ export async function POST(
   try {
     const { id } = await context.params;
     const { db } = await connectToDatabase();
+    const user = await getAuthenticatedUser(db);
+    
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
     
     let queryId: ObjectId;
     try {
@@ -18,14 +25,12 @@ export async function POST(
       return NextResponse.json({ error: "Invalid level ID format" }, { status: 400 });
     }
     
-    const result = await db.collection("community_levels").updateOne(
-      { _id: queryId },
-      { $inc: { playCount: 1 } }
-    );
-    
-    if (result.matchedCount === 0) {
+    const level = await db.collection("community_levels").findOne({ _id: queryId });
+    if (!level) {
       return NextResponse.json({ error: "Level not found" }, { status: 404 });
     }
+    
+    await recordPlay(db, user.userId, id);
     
     return NextResponse.json({ success: true });
   } catch (error) {
