@@ -14,28 +14,47 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || "";
+
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL || "https://logicrush.vercel.app",
-  ),
-  title: "Logic Rush | Pixel-Art Coding Adventure",
+  metadataBase: new URL(APP_URL),
+  title: {
+    default: "Logic Rush | Pixel-Art Coding Adventure Game",
+    template: "%s | Logic Rush",
+  },
   description:
-    "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
+    "Master programming and logic solving through Logic Rush — an immersive pixel-art retro grid coding puzzle adventure. Build custom levels and conquer challenges!",
   keywords: [
-    "programming game",
-    "learn coding",
-    "javascript puzzle",
-    "indie game",
-    "logic rush",
-    "pixel-art game",
-    "retro programming",
+    "Logic Rush",
+    "coding game",
+    "programming puzzle",
+    "pixel art adventure",
+    "learn javascript",
+    "indie retro game",
+    "grid puzzle game",
+    "custom level builder",
   ],
   authors: [{ name: "Logic Rush Team" }],
+  creator: "Logic Rush",
+  publisher: "Logic Rush",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
+  },
+  alternates: {
+    canonical: APP_URL,
+  },
   openGraph: {
-    title: "Logic Rush | Pixel-Art Coding Adventure",
+    title: "Logic Rush | Pixel-Art Coding Adventure Game",
     description:
-      "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
-    url: "https://logicrush.vercel.app",
+      "Master programming and logic solving through Logic Rush — an immersive pixel-art retro grid coding puzzle adventure. Build custom levels and conquer challenges!",
+    url: APP_URL,
     siteName: "Logic Rush",
     images: [
       {
@@ -46,13 +65,17 @@ export const metadata: Metadata = {
       },
     ],
     type: "website",
+    locale: "en_US",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Logic Rush | Pixel-Art Coding Adventure",
+    title: "Logic Rush | Pixel-Art Coding Adventure Game",
     description:
-      "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",
+      "Master programming and logic solving through Logic Rush — an immersive pixel-art retro grid coding puzzle adventure.",
     images: ["/logo.png"],
+  },
+  verification: {
+    google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "",
   },
 };
 
@@ -61,11 +84,36 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Schema.org Structured JSON-LD Data for Google Search Rich Snippets
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "VideoGame",
+    name: "Logic Rush",
+    url: APP_URL,
+    description:
+      "An immersive pixel-art retro grid coding adventure where players write code to solve puzzles and create custom levels.",
+    genre: ["Puzzle", "Educational", "Coding", "Indie"],
+    gamePlatform: "Web Browser",
+    applicationCategory: "Game",
+    operatingSystem: "Any",
+    author: {
+      "@type": "Organization",
+      name: "Logic Rush",
+    },
+    image: `${APP_URL}/logo.png`,
+  };
+
   return (
     <html
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
+      <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      </head>
       <body className="min-h-full flex flex-col">
         <ToastProvider>
           <AuthProvider>{children}</AuthProvider>
