@@ -29,7 +29,9 @@ export default function TermsOfServicePage() {
               <span>🎮</span> 1. Account Safety
             </h2>
             <p>
-              Choose a fun username and keep your 6-digit PIN safe. You are responsible for keeping your PIN safe so you can log back into your game on any device.
+              Choose a fun username and keep your 6-digit PIN safe. You are
+              responsible for keeping your PIN safe so you can log back into
+              your game on any device.
             </p>
           </section>
 
@@ -38,7 +40,9 @@ export default function TermsOfServicePage() {
               <span>🗺️</span> 2. Custom Quest Guidelines
             </h2>
             <p>
-              When building custom levels in Quest Builder and sharing them on the Community Board, please keep level names, descriptions, and designs friendly, fun, and appropriate for everyone.
+              When building custom levels in Quest Builder and sharing them on
+              the Community Board, please keep level names, descriptions, and
+              designs friendly, fun, and appropriate for everyone.
             </p>
           </section>
 
@@ -47,7 +51,9 @@ export default function TermsOfServicePage() {
               <span>💻</span> 3. Fair Play & Coding
             </h2>
             <p>
-              Write code to solve quests, collect coins, and defeat sentinels! Have fun solving puzzles honestly and building creative challenges for fellow heroes.
+              Write code to solve quests, collect coins, and defeat sentinels!
+              Have fun solving puzzles honestly and building creative challenges
+              for fellow heroes.
             </p>
           </section>
 
@@ -56,7 +62,9 @@ export default function TermsOfServicePage() {
               <span>🏆</span> 4. Enjoy the Game
             </h2>
             <p>
-              Logic Rush is built for pure enjoyment, learning, and puzzle solving. Play at your own pace, climb the leaderboards, and master the realm!
+              Logic Rush is built for pure enjoyment, learning, and puzzle
+              solving. Play at your own pace, climb the leaderboards, and master
+              the realm!
             </p>
           </section>
         </div>

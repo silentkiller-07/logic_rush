@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { connectToDatabase } from "@/lib/db";
-import { createSession, generateUniqueNumericId, hashPassword, SESSION_COOKIE_NAME } from "@/lib/auth";
+import {
+  createSession,
+  generateUniqueNumericId,
+  hashPassword,
+  SESSION_COOKIE_NAME,
+} from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
@@ -10,14 +15,18 @@ export async function POST(req: NextRequest) {
     if (!name) {
       return NextResponse.json(
         { error: "Username is required" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
-    if (!password || typeof password !== "string" || !/^\d{6}$/.test(password)) {
+    if (
+      !password ||
+      typeof password !== "string" ||
+      !/^\d{6}$/.test(password)
+    ) {
       return NextResponse.json(
         { error: "Password must be exactly 6 numeric digits" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -25,7 +34,7 @@ export async function POST(req: NextRequest) {
     if (trimmedName.length < 3) {
       return NextResponse.json(
         { error: "Username must be at least 3 characters long" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -37,7 +46,7 @@ export async function POST(req: NextRequest) {
           error:
             "Username can only contain small letters, hyphens (-), underscores (_), and dots (.)",
         },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -51,7 +60,7 @@ export async function POST(req: NextRequest) {
     if (existingUser) {
       return NextResponse.json(
         { error: "Username is already taken" },
-        { status: 409 }
+        { status: 409 },
       );
     }
 
@@ -90,11 +99,11 @@ export async function POST(req: NextRequest) {
         avatar: selectedAvatar,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error in POST /api/auth/register:", error);
     return NextResponse.json(
       { error: "Internal server error" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

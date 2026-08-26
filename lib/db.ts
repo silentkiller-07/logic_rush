@@ -15,7 +15,9 @@ export async function connectToDatabase() {
   const MONGODB_DB = process.env.MONGODB_DB;
 
   if (!MONGODB_URI || !MONGODB_DB) {
-    throw new Error("Please provide MONGODB_URI and MONGODB_DB in the environment variables");
+    throw new Error(
+      "Please provide MONGODB_URI and MONGODB_DB in the environment variables",
+    );
   }
 
   // Set the connection options

@@ -2,30 +2,35 @@ import crypto from "crypto";
 import { Db } from "mongodb";
 import { cookies } from "next/headers";
 
-export const SESSION_COOKIE_NAME = process.env.LOGIN_KEY || "logic_rush_session";
+export const SESSION_COOKIE_NAME =
+  process.env.LOGIN_KEY || "logic_rush_session";
 
 // Simple and secure hash helper using Node's crypto
 const getEncryptionKey = (): Buffer => {
   // Use ENCRYPTION_KEY env variable, or fall back to a default secure key
-  const secret =
-    process.env.ENCRYPTION_KEY || "default_login_key_secret_for_logic_rush";
+  const secret = process.env.ENCRYPTION_KEY;
+  if (!secret) throw new Error("ENCRYPTION_KEY is not defined");
   return crypto.createHash("sha256").update(secret).digest();
 };
 
 // Password hashing and verification using HMAC SHA-256
 export function hashPassword(password: string): string {
-  const secret =
-    process.env.ENCRYPTION_KEY ||
-    process.env.LOGIN_KEY ||
-    "default_login_key_secret_for_logic_rush";
+  const secret = process.env.ENCRYPTION_KEY || process.env.LOGIN_KEY;
+  if (!secret) throw new Error("ENCRYPTION_KEY or LOGIN_KEY is not defined");
   return crypto.createHmac("sha256", secret).update(password).digest("hex");
 }
 
-export function verifyPassword(password: string, hashedPassword?: string): boolean {
+export function verifyPassword(
+  password: string,
+  hashedPassword?: string,
+): boolean {
   if (!hashedPassword) return false;
   const hash = hashPassword(password);
   try {
-    return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(hashedPassword));
+    return crypto.timingSafeEqual(
+      Buffer.from(hash),
+      Buffer.from(hashedPassword),
+    );
   } catch {
     return false;
   }
@@ -52,7 +57,7 @@ export function decryptUserId(token: string): string | null {
     let decrypted = decipher.update(encryptedHex, "hex", "utf8");
     decrypted += decipher.final("utf8");
     return decrypted;
-  } catch (err) {
+  } catch {
     return null;
   }
 }
@@ -98,8 +103,4 @@ export async function getAuthenticatedUser(db: Db) {
   const token = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
   return getSessionUser(db, token);
-}
-
-export async function deleteSession(db: Db, token: string): Promise<void> {
-  // Stateless token delete is handled via cookie deletion
 }

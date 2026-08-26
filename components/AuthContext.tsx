@@ -8,7 +8,11 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (name: string, password: string) => Promise<boolean>;
-  register: (name: string, password: string, avatar: string) => Promise<boolean>;
+  register: (
+    name: string,
+    password: string,
+    avatar: string,
+  ) => Promise<boolean>;
   logout: () => Promise<void>;
   updateAvatar: (avatarId: string) => Promise<boolean>;
   changePassword: (newPassword: string) => Promise<boolean>;
@@ -19,7 +23,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const { showToast } = useToast();
-  
+
   // Read state and bind actions directly from Zustand Store
   const user = useGameStore((state) => state.user);
   const loading = useGameStore((state) => state.loading);
@@ -42,7 +46,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return storeLogin(name, password, showToast);
   };
 
-  const register = async (name: string, password: string, avatar: string): Promise<boolean> => {
+  const register = async (
+    name: string,
+    password: string,
+    avatar: string,
+  ): Promise<boolean> => {
     return storeRegister(name, password, avatar, showToast);
   };
 

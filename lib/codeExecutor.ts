@@ -396,8 +396,6 @@ export default function executeCode(
     return false;
   };
 
-
-
   const activateSwitch = (): boolean => {
     const targets = [
       { dx: 0, dy: 0 },
@@ -443,8 +441,6 @@ export default function executeCode(
     }
     return false;
   };
-
-
 
   const openChest = (): boolean => {
     const dirs = [
@@ -993,7 +989,7 @@ export default function executeCode(
         if (typeof solveQuest === 'function' && actionsLength() === 0) {
           solveQuest();
         }
-      }`
+      }`,
     );
     fn(sandbox);
   } catch (error) {

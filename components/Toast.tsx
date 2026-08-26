@@ -19,18 +19,15 @@ const ToastContext = createContext<ToastContextType | undefined>(undefined);
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
-  const showToast = useCallback(
-    (message: string, type: ToastType = "info") => {
-      const id = Math.random().toString(36).substring(2, 9);
-      setToasts((prev) => [...prev, { id, message, type }]);
+  const showToast = useCallback((message: string, type: ToastType = "info") => {
+    const id = Math.random().toString(36).substring(2, 9);
+    setToasts((prev) => [...prev, { id, message, type }]);
 
-      // Auto remove after 3.5 seconds
-      setTimeout(() => {
-        setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3500);
-    },
-    [],
-  );
+    // Auto remove after 3.5 seconds
+    setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 3500);
+  }, []);
 
   return (
     <ToastContext.Provider value={{ showToast }}>
@@ -88,30 +85,30 @@ function ToastItem({ toast }: { toast: Toast }) {
   const containerClasses = isSuccess
     ? "bg-[#071912]/95 border-emerald-500/40 text-emerald-100 shadow-emerald-950/20"
     : isError
-    ? "bg-[#1c0a11]/95 border-rose-500/40 text-rose-100 shadow-rose-950/20"
-    : "bg-[#0a1526]/95 border-cyan-500/40 text-cyan-100 shadow-cyan-950/20";
+      ? "bg-[#1c0a11]/95 border-rose-500/40 text-rose-100 shadow-rose-950/20"
+      : "bg-[#0a1526]/95 border-cyan-500/40 text-cyan-100 shadow-cyan-950/20";
 
   const iconBgClasses = isSuccess
     ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
     : isError
-    ? "bg-rose-500/20 text-rose-400 border border-rose-500/40"
-    : "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40";
+      ? "bg-rose-500/20 text-rose-400 border border-rose-500/40"
+      : "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40";
 
   const progressBarTrack = isSuccess
     ? "bg-emerald-950/60"
     : isError
-    ? "bg-rose-950/60"
-    : "bg-cyan-950/60";
+      ? "bg-rose-950/60"
+      : "bg-cyan-950/60";
 
   const progressBarFill = isSuccess
     ? "from-emerald-500 to-teal-400"
     : isError
-    ? "from-rose-500 to-red-400"
-    : "from-cyan-500 to-blue-400";
+      ? "from-rose-500 to-red-400"
+      : "from-cyan-500 to-blue-400";
 
   return (
     <div
-      className={`pointer-events-auto relative overflow-hidden flex items-center gap-3.5 px-4.5 py-3.5 rounded-xl border backdrop-blur-md min-w-[280px] shadow-2xl transition-all ${containerClasses}`}
+      className={`pointer-events-auto relative overflow-hidden flex items-center gap-3.5 px-4.5 py-3.5 rounded-xl border backdrop-blur-md min-w-70 shadow-2xl transition-all ${containerClasses}`}
       style={{
         animation: "toastSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
       }}
@@ -174,7 +171,9 @@ function ToastItem({ toast }: { toast: Toast }) {
       </div>
 
       {/* Progress Bar Animation (3.5 seconds countdown) */}
-      <div className={`absolute bottom-0 left-0 right-0 h-[3px] ${progressBarTrack}`}>
+      <div
+        className={`absolute bottom-0 left-0 right-0 h-0.75 ${progressBarTrack}`}
+      >
         <div
           className={`h-full bg-linear-to-r ${progressBarFill}`}
           style={{

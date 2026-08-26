@@ -29,7 +29,9 @@ export default function PrivacyPolicyPage() {
               <span>🔒</span> 1. Secure Account Protection
             </h2>
             <p>
-              Your game account is protected by your chosen Username and 6-digit PIN. This ensures that only you can log into your account and access your saved game progress across your devices.
+              Your game account is protected by your chosen Username and 6-digit
+              PIN. This ensures that only you can log into your account and
+              access your saved game progress across your devices.
             </p>
           </section>
 
@@ -37,7 +39,9 @@ export default function PrivacyPolicyPage() {
             <h2 className="font-retro text-xs text-yellow-400 uppercase tracking-wider flex items-center gap-2">
               <span>💾</span> 2. What Information We Save
             </h2>
-            <p>We only save the minimal game data necessary to run your account:</p>
+            <p>
+              We only save the minimal game data necessary to run your account:
+            </p>
             <ul className="list-disc list-inside space-y-1 text-slate-400 font-retro text-[9px] uppercase tracking-wide pt-1">
               <li>Your game Username</li>
               <li>Your selected Avatar icon</li>
@@ -52,7 +56,12 @@ export default function PrivacyPolicyPage() {
               <span>🚫</span> 3. No Personal Data Collected
             </h2>
             <p>
-              We value your privacy. <strong className="text-white">We do NOT ask for or store any personal data</strong> such as your real name, email address, phone number, home address, or credit card details.
+              We value your privacy.{" "}
+              <strong className="text-white">
+                We do NOT ask for or store any personal data
+              </strong>{" "}
+              such as your real name, email address, phone number, home address,
+              or credit card details.
             </p>
           </section>
 
@@ -61,7 +70,9 @@ export default function PrivacyPolicyPage() {
               <span>🤝</span> 4. No Data Sharing or Ads
             </h2>
             <p>
-              We do not sell, trade, or share your game data with third parties. Logic Rush is completely ad-free and focused on providing a fun coding experience.
+              We do not sell, trade, or share your game data with third parties.
+              Logic Rush is completely ad-free and focused on providing a fun
+              coding experience.
             </p>
           </section>
         </div>

@@ -16,46 +16,46 @@ interface GameStoreState {
   // Auth State
   user: User | null;
   loading: boolean;
-  
+
   // Progress State
   progress: Progress;
   progressLoading: boolean;
-  
+
   // Auth Actions
   fetchMe: () => Promise<void>;
   login: (
     name: string,
     password: string,
-    showToast: (msg: string, type?: "success" | "error" | "info") => void
+    showToast: (msg: string, type?: "success" | "error" | "info") => void,
   ) => Promise<boolean>;
   register: (
     name: string,
     password: string,
     avatar: string,
-    showToast: (msg: string, type?: "success" | "error" | "info") => void
+    showToast: (msg: string, type?: "success" | "error" | "info") => void,
   ) => Promise<boolean>;
   logout: (
-    showToast: (msg: string, type?: "success" | "error" | "info") => void
+    showToast: (msg: string, type?: "success" | "error" | "info") => void,
   ) => Promise<void>;
   updateAvatar: (
     avatarId: string,
-    showToast: (msg: string, type?: "success" | "error" | "info") => void
+    showToast: (msg: string, type?: "success" | "error" | "info") => void,
   ) => Promise<boolean>;
   changePassword: (
     newPassword: string,
-    showToast: (msg: string, type?: "success" | "error" | "info") => void
+    showToast: (msg: string, type?: "success" | "error" | "info") => void,
   ) => Promise<boolean>;
-  
+
   // Progress Actions
   fetchProgress: () => Promise<void>;
   completeLevel: (levelId: number) => Promise<void>;
 }
 
-export const useGameStore = create<GameStoreState>((set, get) => ({
+export const useGameStore = create<GameStoreState>((set) => ({
   // Initial States
   user: null,
   loading: true,
-  
+
   progress: {
     currentLevel: 1,
     unlockedLevels: [1],
@@ -100,7 +100,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ user: data.user });
       showToast("Welcome back, " + data.user.name + "!", "success");
       return true;
-    } catch (err) {
+    } catch {
       showToast("Network error. Please try again.", "error");
       return false;
     } finally {
@@ -125,9 +125,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       }
 
       set({ user: data.user });
-      showToast("Account created! Welcome to Logic Rush, " + data.user.name + "!", "success");
+      showToast(
+        "Account created! Welcome to Logic Rush, " + data.user.name + "!",
+        "success",
+      );
       return true;
-    } catch (err) {
+    } catch {
       showToast("Network error. Please try again.", "error");
       return false;
     } finally {
@@ -167,7 +170,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       set({ user: data.user });
       showToast("Profile avatar updated successfully!", "success");
       return true;
-    } catch (err) {
+    } catch {
       showToast("Network error. Please try again.", "error");
       return false;
     }
@@ -188,9 +191,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
         return false;
       }
 
-      showToast(data.message || "Security PIN updated successfully!", "success");
+      showToast(
+        data.message || "Security PIN updated successfully!",
+        "success",
+      );
       return true;
-    } catch (err) {
+    } catch {
       showToast("Network error. Please try again.", "error");
       return false;
     }
