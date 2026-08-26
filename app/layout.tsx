@@ -113,6 +113,11 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+
+        <meta
+          name="google-site-verification"
+          content="sbqIRXrEcpXq9PYhX-kRsGcujwIcyG8lWzsCiAoJaNQ"
+        />
       </head>
       <body className="min-h-full flex flex-col">
         <ToastProvider>
