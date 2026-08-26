@@ -11,7 +11,7 @@ interface AuthContextType {
   register: (name: string, password: string, avatar: string) => Promise<boolean>;
   logout: () => Promise<void>;
   updateAvatar: (avatarId: string) => Promise<boolean>;
-  changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
+  changePassword: (newPassword: string) => Promise<boolean>;
   refreshUser: () => Promise<void>;
 }
 
@@ -54,8 +54,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return storeUpdateAvatar(avatarId, showToast);
   };
 
-  const changePassword = async (currentPassword: string, newPassword: string): Promise<boolean> => {
-    return storeChangePassword(currentPassword, newPassword, showToast);
+  const changePassword = async (newPassword: string): Promise<boolean> => {
+    return storeChangePassword(newPassword, showToast);
   };
 
   return (

@@ -42,7 +42,6 @@ interface GameStoreState {
     showToast: (msg: string, type?: "success" | "error" | "info") => void
   ) => Promise<boolean>;
   changePassword: (
-    currentPassword: string,
     newPassword: string,
     showToast: (msg: string, type?: "success" | "error" | "info") => void
   ) => Promise<boolean>;
@@ -174,12 +173,12 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
   },
 
-  changePassword: async (currentPassword, newPassword, showToast) => {
+  changePassword: async (newPassword, showToast) => {
     try {
       const res = await fetch("/api/auth/change-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currentPassword, newPassword }),
+        body: JSON.stringify({ newPassword }),
       });
 
       const data = await res.json();

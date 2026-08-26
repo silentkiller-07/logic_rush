@@ -5,8 +5,10 @@ import { useAuth } from "@/components/AuthContext";
 import Navbar from "@/components/Navbar";
 import { AvatarImage, AVATAR_OPTIONS } from "@/lib/avatars";
 import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import OtpInput from "@/components/OtpInput";
 import { useToast } from "@/components/Toast";
+import Image from "next/image";
 
 // Retro Starry Pixel Background Component
 function RetroCanvasBg() {
@@ -23,7 +25,13 @@ function RetroCanvasBg() {
     let height = (canvas.height = window.innerHeight);
 
     // Star data: pixel blocks drifting
-    const stars: { x: number; y: number; size: number; speed: number; alpha: number }[] = [];
+    const stars: {
+      x: number;
+      y: number;
+      size: number;
+      speed: number;
+      alpha: number;
+    }[] = [];
     for (let i = 0; i < 45; i++) {
       stars.push({
         x: Math.random() * width,
@@ -86,11 +94,16 @@ function RetroCanvasBg() {
     };
   }, []);
 
-  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full block pointer-events-none" />;
+  return (
+    <canvas
+      ref={canvasRef}
+      className="absolute inset-0 w-full h-full block pointer-events-none"
+    />
+  );
 }
 
 function LandingPageContent() {
-  const { user, login, register, loading } = useAuth();
+  const { user, login, register } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { showToast } = useToast();
@@ -105,17 +118,20 @@ function LandingPageContent() {
   const [selectedAvatar, setSelectedAvatar] = useState("knight");
   const [formLoading, setFormLoading] = useState(false);
 
-  // Read URL search params to see if auth modal should be shown directly
-  useEffect(() => {
-    const authType = searchParams.get("auth");
-    if (authType === "login") {
+  // Sync URL search params ('auth=login' or 'auth=register') to modal state during render
+  const authParam = searchParams.get("auth");
+  const [prevAuthParam, setPrevAuthParam] = useState<string | null>(null);
+
+  if (authParam !== prevAuthParam) {
+    setPrevAuthParam(authParam);
+    if (authParam === "login") {
       setIsRegistering(false);
       setShowAuthModal(true);
-    } else if (authType === "register") {
+    } else if (authParam === "register") {
       setIsRegistering(true);
       setShowAuthModal(true);
     }
-  }, [searchParams]);
+  }
 
   const handlePlayClick = () => {
     if (user) {
@@ -168,15 +184,15 @@ function LandingPageContent() {
 
       {/* Main Landing Area - Single Screen, No Scroll */}
       <main className="grow flex flex-col items-center justify-center px-4 relative z-15">
-        
         {/* Core Game Landing Frame */}
         <div className="max-w-xl w-full text-center space-y-6 flex flex-col items-center">
-          
           {/* Logo element with breathing anim */}
           <div className="w-64 sm:w-80 md:w-96 select-none animate-pulse duration-3000 pointer-events-none drop-shadow-[0_10px_15px_rgba(250,204,21,0.15)]">
-            <img 
-              src="/logo.png" 
-              alt="Logic Rush Logo" 
+            <Image
+              src="/logo.png"
+              alt="Logic Rush Logo"
+              width={128}
+              height={128}
               className="w-full h-auto object-contain image-rendering-pixelated"
             />
           </div>
@@ -199,7 +215,7 @@ function LandingPageContent() {
             >
               {user ? "Continue Game" : "Play Game"}
             </button>
-            
+
             {!user ? (
               <button
                 onClick={() => {
@@ -223,18 +239,34 @@ function LandingPageContent() {
       </main>
 
       {/* Copyright Footer */}
-      <footer className="py-3 px-6 bg-black/40 border-t-2 border-black text-center text-[9px] font-retro text-slate-500 z-15">
-        <p>© 2026 LOGIC RUSH. POWERED BY NEXT.JS. ALL RIGHTS RESERVED.</p>
+      <footer className="py-3 px-6 bg-black/40 border-t-2 border-black flex flex-col sm:flex-row items-center justify-between gap-2 text-[9px] font-retro text-slate-500 z-15 max-w-6xl mx-auto w-full">
+        <p>© 2026 LOGIC RUSH. ALL RIGHTS RESERVED.</p>
+        <div className="flex gap-4">
+          <Link
+            href="/privacy"
+            className="text-slate-400 hover:text-yellow-400 transition-colors"
+          >
+            Privacy Policy
+          </Link>
+          <Link
+            href="/terms"
+            className="text-slate-400 hover:text-yellow-400 transition-colors"
+          >
+            Terms of Service
+          </Link>
+        </div>
       </footer>
 
       {/* Beautiful RPG Pixel Auth Modal */}
       {showAuthModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs">
           {/* Close Backdrop */}
-          <div className="absolute inset-0" onClick={() => setShowAuthModal(false)} />
+          <div
+            className="absolute inset-0"
+            onClick={() => setShowAuthModal(false)}
+          />
 
           <div className="relative w-full max-w-md pixel-box p-6 md:p-8 animate-in zoom-in-95 duration-150 z-10">
-            
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b-4 border-black">
               <h3 className="font-retro text-xs text-yellow-400 uppercase tracking-wider">
@@ -254,7 +286,9 @@ function LandingPageContent() {
                 type="button"
                 onClick={() => setIsRegistering(false)}
                 className={`flex-1 py-1.5 font-retro text-[9px] uppercase tracking-wider transition-all ${
-                  !isRegistering ? "bg-slate-800 text-white border border-slate-700" : "text-slate-500 hover:text-slate-350"
+                  !isRegistering
+                    ? "bg-slate-800 text-white border border-slate-700"
+                    : "text-slate-500 hover:text-slate-350"
                 }`}
               >
                 Sign In
@@ -263,7 +297,9 @@ function LandingPageContent() {
                 type="button"
                 onClick={() => setIsRegistering(true)}
                 className={`flex-1 py-1.5 font-retro text-[9px] uppercase tracking-wider transition-all ${
-                  isRegistering ? "bg-slate-800 text-white border border-slate-700" : "text-slate-500 hover:text-slate-350"
+                  isRegistering
+                    ? "bg-slate-800 text-white border border-slate-700"
+                    : "text-slate-500 hover:text-slate-350"
                 }`}
               >
                 Sign Up
@@ -314,7 +350,10 @@ function LandingPageContent() {
                           }`}
                         >
                           <div className="w-10 h-10 border border-black overflow-hidden mb-1">
-                            <AvatarImage id={opt.id} className="w-full h-full" />
+                            <AvatarImage
+                              id={opt.id}
+                              className="w-full h-full"
+                            />
                           </div>
                           <span className="font-retro text-[7px] text-slate-400 uppercase tracking-wider">
                             {opt.name.split(" ")[1] || opt.name}
@@ -334,9 +373,25 @@ function LandingPageContent() {
               >
                 {formLoading ? (
                   <span className="flex items-center justify-center gap-2">
-                    <svg className="animate-spin h-3 w-3 text-black" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                    <svg
+                      className="animate-spin h-3 w-3 text-black"
+                      xmlns="http://www.w3.org/2000/svg"
+                      fill="none"
+                      viewBox="0 0 24 24"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                      />
                     </svg>
                     LOADING SYSTEM...
                   </span>
@@ -346,6 +401,20 @@ function LandingPageContent() {
                   "UNLOCK DOOR"
                 )}
               </button>
+
+              <p className="text-[8px] font-retro text-slate-500 text-center uppercase tracking-wider pt-2">
+                By entering, you agree to our{" "}
+                <Link href="/terms" className="text-yellow-400 hover:underline">
+                  Terms of Service
+                </Link>{" "}
+                &{" "}
+                <Link
+                  href="/privacy"
+                  className="text-yellow-400 hover:underline"
+                >
+                  Privacy Policy
+                </Link>
+              </p>
             </form>
           </div>
         </div>
@@ -356,15 +425,35 @@ function LandingPageContent() {
 
 export default function Home() {
   return (
-    <Suspense fallback={
-      <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-mono">
-        <svg className="animate-spin h-8 w-8 text-yellow-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-        </svg>
-        <span className="text-[10px] font-retro tracking-widest text-yellow-400/80 animate-pulse">LOADING LOGIC RUSH SYSTEM...</span>
-      </div>
-    }>
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-950 text-slate-400 flex items-center justify-center flex-col gap-4 font-mono">
+          <svg
+            className="animate-spin h-8 w-8 text-yellow-400"
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+          >
+            <circle
+              className="opacity-25"
+              cx="12"
+              cy="12"
+              r="10"
+              stroke="currentColor"
+              strokeWidth="4"
+            />
+            <path
+              className="opacity-75"
+              fill="currentColor"
+              d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+            />
+          </svg>
+          <span className="text-[10px] font-retro tracking-widest text-yellow-400/80 animate-pulse">
+            LOADING LOGIC RUSH SYSTEM...
+          </span>
+        </div>
+      }
+    >
       <LandingPageContent />
     </Suspense>
   );

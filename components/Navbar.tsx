@@ -16,7 +16,6 @@ export default function Navbar() {
   const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
 
   // Change Password Form State
-  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordLoading, setPasswordLoading] = useState(false);
@@ -43,12 +42,11 @@ export default function Navbar() {
     }
 
     setPasswordLoading(true);
-    const success = await changePassword(currentPassword, newPassword);
+    const success = await changePassword(newPassword);
     setPasswordLoading(false);
 
     if (success) {
       setShowChangePasswordModal(false);
-      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
     }
@@ -308,7 +306,6 @@ export default function Navbar() {
               <button
                 onClick={() => {
                   setShowChangePasswordModal(false);
-                  setCurrentPassword("");
                   setNewPassword("");
                   setConfirmPassword("");
                 }}
@@ -320,16 +317,10 @@ export default function Navbar() {
 
             <form onSubmit={handlePasswordSubmit} className="space-y-4 py-4">
               <OtpInput
-                label="Current PIN (6 Digits)"
-                value={currentPassword}
-                onChange={setCurrentPassword}
-                autoFocus
-              />
-
-              <OtpInput
                 label="New PIN (6 Digits)"
                 value={newPassword}
                 onChange={setNewPassword}
+                autoFocus
               />
 
               <OtpInput
@@ -343,7 +334,6 @@ export default function Navbar() {
                   type="button"
                   onClick={() => {
                     setShowChangePasswordModal(false);
-                    setCurrentPassword("");
                     setNewPassword("");
                     setConfirmPassword("");
                   }}
