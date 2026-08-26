@@ -5,6 +5,8 @@ import { useAuth } from "@/components/AuthContext";
 import Navbar from "@/components/Navbar";
 import { AvatarImage, AVATAR_OPTIONS } from "@/lib/avatars";
 import { useRouter, useSearchParams } from "next/navigation";
+import OtpInput from "@/components/OtpInput";
+import { useToast } from "@/components/Toast";
 
 // Retro Starry Pixel Background Component
 function RetroCanvasBg() {
@@ -91,6 +93,7 @@ function LandingPageContent() {
   const { user, login, register, loading } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { showToast } = useToast();
 
   // Auth Modal State
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -98,6 +101,7 @@ function LandingPageContent() {
 
   // Form Fields
   const [name, setName] = useState("");
+  const [password, setPassword] = useState("");
   const [selectedAvatar, setSelectedAvatar] = useState("knight");
   const [formLoading, setFormLoading] = useState(false);
 
@@ -124,15 +128,22 @@ function LandingPageContent() {
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name) return;
+    if (!name) {
+      showToast("Username is required", "error");
+      return;
+    }
+    if (!password || password.length !== 6) {
+      showToast("Password must be exactly 6 numeric digits", "error");
+      return;
+    }
 
     setFormLoading(true);
     let success = false;
 
     if (isRegistering) {
-      success = await register(name, selectedAvatar);
+      success = await register(name, password, selectedAvatar);
     } else {
-      success = await login(name);
+      success = await login(name, password);
     }
 
     setFormLoading(false);
@@ -140,6 +151,7 @@ function LandingPageContent() {
     if (success) {
       setShowAuthModal(false);
       setName("");
+      setPassword("");
       router.push("/levels");
     }
   };
@@ -273,6 +285,13 @@ function LandingPageContent() {
                   className="w-full px-3 py-2.5 bg-slate-950 border-2 border-black text-slate-200 placeholder-slate-650 focus:border-yellow-400 focus:outline-none font-retro text-[10px]"
                 />
               </div>
+
+              {/* 6-Digit Password Input */}
+              <OtpInput
+                label="Security PIN (6 Digits)"
+                value={password}
+                onChange={setPassword}
+              />
 
               {/* Avatar Selector for Sign Up */}
               {isRegistering && (

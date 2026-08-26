@@ -5,18 +5,53 @@ import { useAuth } from "./AuthContext";
 import { AvatarImage, AVATAR_OPTIONS } from "@/lib/avatars";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import OtpInput from "@/components/OtpInput";
+import { useToast } from "@/components/Toast";
 
 export default function Navbar() {
-  const { user, logout, updateAvatar } = useAuth();
+  const { user, logout, updateAvatar, changePassword } = useAuth();
+  const { showToast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [showAvatarPicker, setShowAvatarPicker] = useState(false);
+  const [showChangePasswordModal, setShowChangePasswordModal] = useState(false);
+
+  // Change Password Form State
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordLoading, setPasswordLoading] = useState(false);
+
   const router = useRouter();
 
   const handleLogout = async () => {
     await logout();
     setIsOpen(false);
     setShowAvatarPicker(false);
+    setShowChangePasswordModal(false);
     router.push("/");
+  };
+
+  const handlePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPassword || newPassword.length !== 6) {
+      showToast("New PIN must be exactly 6 numeric digits", "error");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      showToast("New PIN and Confirm PIN do not match", "error");
+      return;
+    }
+
+    setPasswordLoading(true);
+    const success = await changePassword(currentPassword, newPassword);
+    setPasswordLoading(false);
+
+    if (success) {
+      setShowChangePasswordModal(false);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    }
   };
 
   return (
@@ -149,6 +184,16 @@ export default function Navbar() {
                         >
                           <span className="text-emerald-450">👤</span> Change Avatar
                         </button>
+
+                        <button
+                          onClick={() => {
+                            setShowChangePasswordModal(true);
+                            setIsOpen(false);
+                          }}
+                          className="w-full flex items-center gap-2 px-2.5 py-2 hover:bg-slate-800 text-slate-300 hover:text-white font-retro text-[9px] uppercase tracking-wider transition-colors text-left"
+                        >
+                          <span className="text-yellow-400">🔐</span> Change Password
+                        </button>
                         
                         {/* Desktop Dropdown shortcuts */}
                         <div className="hidden md:block space-y-2">
@@ -247,6 +292,74 @@ export default function Navbar() {
                 Close
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Change Password Modal */}
+      {showChangePasswordModal && user && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-xs">
+          <div className="w-full max-w-md pixel-box p-6 md:p-8 animate-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b-2 border-black">
+              <div>
+                <h3 className="font-retro text-xs text-yellow-400 uppercase tracking-wider">CHANGE SECURITY PIN</h3>
+                <p className="text-slate-400 text-[9px] mt-1 font-retro uppercase tracking-widest">Update your 6-digit hero passcode</p>
+              </div>
+              <button
+                onClick={() => {
+                  setShowChangePasswordModal(false);
+                  setCurrentPassword("");
+                  setNewPassword("");
+                  setConfirmPassword("");
+                }}
+                className="w-7 h-7 border-2 border-black bg-red-600 hover:bg-red-500 text-white flex items-center justify-center shadow-[1px_1px_0px_0px_#000000] focus:outline-none"
+              >
+                <span className="font-retro text-[10px]">X</span>
+              </button>
+            </div>
+
+            <form onSubmit={handlePasswordSubmit} className="space-y-4 py-4">
+              <OtpInput
+                label="Current PIN (6 Digits)"
+                value={currentPassword}
+                onChange={setCurrentPassword}
+                autoFocus
+              />
+
+              <OtpInput
+                label="New PIN (6 Digits)"
+                value={newPassword}
+                onChange={setNewPassword}
+              />
+
+              <OtpInput
+                label="Confirm New PIN (6 Digits)"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+              />
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowChangePasswordModal(false);
+                    setCurrentPassword("");
+                    setNewPassword("");
+                    setConfirmPassword("");
+                  }}
+                  className="pixel-btn py-2 px-4 text-[9px]"
+                >
+                  CANCEL
+                </button>
+                <button
+                  type="submit"
+                  disabled={passwordLoading}
+                  className="pixel-btn pixel-btn-emerald py-2 px-5 text-[9px]"
+                >
+                  {passwordLoading ? "UPDATING..." : "UPDATE PIN"}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

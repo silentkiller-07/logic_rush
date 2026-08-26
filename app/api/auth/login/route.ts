@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { connectToDatabase } from "@/lib/db";
-import { createSession, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { createSession, SESSION_COOKIE_NAME, verifyPassword } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
-    const { name } = await req.json();
+    const { name, password } = await req.json();
 
     if (!name) {
       return NextResponse.json(
         { error: "Username is required" },
+        { status: 400 },
+      );
+    }
+
+    if (!password) {
+      return NextResponse.json(
+        { error: "6-digit Password is required" },
         { status: 400 },
       );
     }
@@ -41,6 +48,14 @@ export async function POST(req: NextRequest) {
           error: "Username not found. Please Sign Up to create your character.",
         },
         { status: 404 },
+      );
+    }
+
+    // Verify 6-digit password (if user record has password)
+    if (user.password && !verifyPassword(password, user.password)) {
+      return NextResponse.json(
+        { error: "Invalid 6-digit PIN/Password" },
+        { status: 401 },
       );
     }
 

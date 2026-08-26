@@ -12,6 +12,25 @@ const getEncryptionKey = (): Buffer => {
   return crypto.createHash("sha256").update(secret).digest();
 };
 
+// Password hashing and verification using HMAC SHA-256
+export function hashPassword(password: string): string {
+  const secret =
+    process.env.ENCRYPTION_KEY ||
+    process.env.LOGIN_KEY ||
+    "default_login_key_secret_for_logic_rush";
+  return crypto.createHmac("sha256", secret).update(password).digest("hex");
+}
+
+export function verifyPassword(password: string, hashedPassword?: string): boolean {
+  if (!hashedPassword) return false;
+  const hash = hashPassword(password);
+  try {
+    return crypto.timingSafeEqual(Buffer.from(hash), Buffer.from(hashedPassword));
+  } catch {
+    return false;
+  }
+}
+
 // Encrypt the userId to use as cookie token
 export function encryptUserId(userId: string): string {
   const key = getEncryptionKey();

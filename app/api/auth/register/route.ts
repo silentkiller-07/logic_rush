@@ -1,15 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { connectToDatabase } from "@/lib/db";
-import { createSession, generateUniqueNumericId, SESSION_COOKIE_NAME } from "@/lib/auth";
+import { createSession, generateUniqueNumericId, hashPassword, SESSION_COOKIE_NAME } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, avatar } = await req.json();
+    const { name, password, avatar } = await req.json();
 
     if (!name) {
       return NextResponse.json(
         { error: "Username is required" },
+        { status: 400 }
+      );
+    }
+
+    if (!password || typeof password !== "string" || !/^\d{6}$/.test(password)) {
+      return NextResponse.json(
+        { error: "Password must be exactly 6 numeric digits" },
         { status: 400 }
       );
     }
@@ -51,10 +58,12 @@ export async function POST(req: NextRequest) {
     // Generate unique 8-digit numeric ID
     const userId = await generateUniqueNumericId(db);
     const selectedAvatar = avatar || "knight";
+    const hashedPassword = hashPassword(password);
 
     const newUser = {
       userId,
       name: trimmedName,
+      password: hashedPassword,
       avatar: selectedAvatar,
       createdAt: new Date(),
     };

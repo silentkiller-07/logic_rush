@@ -7,10 +7,11 @@ import { useGameStore, User } from "@/store/useGameStore";
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (name: string) => Promise<boolean>;
-  register: (name: string, avatar: string) => Promise<boolean>;
+  login: (name: string, password: string) => Promise<boolean>;
+  register: (name: string, password: string, avatar: string) => Promise<boolean>;
   logout: () => Promise<void>;
   updateAvatar: (avatarId: string) => Promise<boolean>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
   refreshUser: () => Promise<void>;
 }
 
@@ -27,6 +28,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const storeRegister = useGameStore((state) => state.register);
   const storeLogout = useGameStore((state) => state.logout);
   const storeUpdateAvatar = useGameStore((state) => state.updateAvatar);
+  const storeChangePassword = useGameStore((state) => state.changePassword);
 
   const refreshUser = async () => {
     await fetchMe();
@@ -36,12 +38,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     fetchMe();
   }, [fetchMe]);
 
-  const login = async (name: string): Promise<boolean> => {
-    return storeLogin(name, showToast);
+  const login = async (name: string, password: string): Promise<boolean> => {
+    return storeLogin(name, password, showToast);
   };
 
-  const register = async (name: string, avatar: string): Promise<boolean> => {
-    return storeRegister(name, avatar, showToast);
+  const register = async (name: string, password: string, avatar: string): Promise<boolean> => {
+    return storeRegister(name, password, avatar, showToast);
   };
 
   const logout = async () => {
@@ -50,6 +52,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateAvatar = async (avatarId: string): Promise<boolean> => {
     return storeUpdateAvatar(avatarId, showToast);
+  };
+
+  const changePassword = async (currentPassword: string, newPassword: string): Promise<boolean> => {
+    return storeChangePassword(currentPassword, newPassword, showToast);
   };
 
   return (
@@ -61,6 +67,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         register,
         logout,
         updateAvatar,
+        changePassword,
         refreshUser,
       }}
     >

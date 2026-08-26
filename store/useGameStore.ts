@@ -23,10 +23,29 @@ interface GameStoreState {
   
   // Auth Actions
   fetchMe: () => Promise<void>;
-  login: (name: string, showToast: (msg: string, type?: "success" | "error" | "info") => void) => Promise<boolean>;
-  register: (name: string, avatar: string, showToast: (msg: string, type?: "success" | "error" | "info") => void) => Promise<boolean>;
-  logout: (showToast: (msg: string, type?: "success" | "error" | "info") => void) => Promise<void>;
-  updateAvatar: (avatarId: string, showToast: (msg: string, type?: "success" | "error" | "info") => void) => Promise<boolean>;
+  login: (
+    name: string,
+    password: string,
+    showToast: (msg: string, type?: "success" | "error" | "info") => void
+  ) => Promise<boolean>;
+  register: (
+    name: string,
+    password: string,
+    avatar: string,
+    showToast: (msg: string, type?: "success" | "error" | "info") => void
+  ) => Promise<boolean>;
+  logout: (
+    showToast: (msg: string, type?: "success" | "error" | "info") => void
+  ) => Promise<void>;
+  updateAvatar: (
+    avatarId: string,
+    showToast: (msg: string, type?: "success" | "error" | "info") => void
+  ) => Promise<boolean>;
+  changePassword: (
+    currentPassword: string,
+    newPassword: string,
+    showToast: (msg: string, type?: "success" | "error" | "info") => void
+  ) => Promise<boolean>;
   
   // Progress Actions
   fetchProgress: () => Promise<void>;
@@ -63,19 +82,19 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     }
   },
 
-  login: async (name, showToast) => {
+  login: async (name, password, showToast) => {
     try {
       set({ loading: true });
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name }),
+        body: JSON.stringify({ name, password }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        showToast(data.error || "Login failed");
+        showToast(data.error || "Login failed", "error");
         return false;
       }
 
@@ -83,26 +102,26 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       showToast("Welcome back, " + data.user.name + "!", "success");
       return true;
     } catch (err) {
-      showToast("Network error. Please try again.");
+      showToast("Network error. Please try again.", "error");
       return false;
     } finally {
       set({ loading: false });
     }
   },
 
-  register: async (name, avatar, showToast) => {
+  register: async (name, password, avatar, showToast) => {
     try {
       set({ loading: true });
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, avatar }),
+        body: JSON.stringify({ name, password, avatar }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        showToast(data.error || "Registration failed");
+        showToast(data.error || "Registration failed", "error");
         return false;
       }
 
@@ -110,7 +129,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       showToast("Account created! Welcome to Logic Rush, " + data.user.name + "!", "success");
       return true;
     } catch (err) {
-      showToast("Network error. Please try again.");
+      showToast("Network error. Please try again.", "error");
       return false;
     } finally {
       set({ loading: false });
@@ -142,7 +161,7 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       const data = await res.json();
 
       if (!res.ok) {
-        showToast(data.error || "Failed to update avatar");
+        showToast(data.error || "Failed to update avatar", "error");
         return false;
       }
 
@@ -150,7 +169,30 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
       showToast("Profile avatar updated successfully!", "success");
       return true;
     } catch (err) {
-      showToast("Network error. Please try again.");
+      showToast("Network error. Please try again.", "error");
+      return false;
+    }
+  },
+
+  changePassword: async (currentPassword, newPassword, showToast) => {
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        showToast(data.error || "Failed to update password", "error");
+        return false;
+      }
+
+      showToast(data.message || "Security PIN updated successfully!", "success");
+      return true;
+    } catch (err) {
+      showToast("Network error. Please try again.", "error");
       return false;
     }
   },
@@ -168,7 +210,6 @@ export const useGameStore = create<GameStoreState>((set, get) => ({
     } catch (err) {
       console.error("Error loading progress in Zustand:", err);
     } finally {
-      set({ progressLoading: true ? false : false }); // Keep TS happy and resolve loading
       set({ progressLoading: false });
     }
   },
