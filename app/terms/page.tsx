@@ -10,15 +10,15 @@ export default function TermsOfServicePage() {
       <div className="scanlines-overlay" />
       <Navbar />
 
-      <main className="flex-1 max-w-4xl w-full mx-auto px-4 py-10 relative z-10 space-y-8">
+      <main className="flex-1 max-w-3xl w-full mx-auto px-4 py-10 relative z-10 space-y-8">
         {/* Title Box */}
         <div className="pixel-box bg-[#0a0f1d] border-4 border-black p-6 md:p-8 text-center space-y-2">
           <span className="text-3xl block mb-2">⚔️</span>
           <h1 className="font-retro text-lg md:text-xl text-yellow-400 text-pixel-shadow-gold uppercase tracking-wider">
             Terms of Service
           </h1>
-          <p className="font-retro text-[9px] text-emerald-450 uppercase tracking-widest">
-            Rules of Engagement for the Logic Rush Realm
+          <p className="font-retro text-[9px] text-emerald-400 uppercase tracking-widest">
+            Simple Rules for Players & Creators
           </p>
         </div>
 
@@ -26,62 +26,54 @@ export default function TermsOfServicePage() {
         <div className="pixel-box bg-[#080d1a] border-4 border-black p-6 md:p-8 space-y-6 text-xs text-slate-300 font-medium leading-relaxed">
           <section className="space-y-2 border-b border-black/40 pb-4">
             <h2 className="font-retro text-xs text-yellow-400 uppercase tracking-wider flex items-center gap-2">
-              <span>🎮</span> 1. Hero Identity & Account Safety
+              <span>🎮</span> 1. Account Safety
             </h2>
             <p>
-              When creating your Hero Identity, choose a unique handle and a
-              6-digit Security PIN. You are responsible for keeping your PIN
-              secret. Logic Rush uses hashed PINs to secure your account.
+              Choose a fun username and keep your 6-digit PIN safe. You are responsible for keeping your PIN safe so you can log back into your game on any device.
             </p>
           </section>
 
           <section className="space-y-2 border-b border-black/40 pb-4">
             <h2 className="font-retro text-xs text-yellow-400 uppercase tracking-wider flex items-center gap-2">
-              <span>🗺️</span> 2. Community Quest Creation
+              <span>🗺️</span> 2. Custom Quest Guidelines
             </h2>
             <p>
-              Players are encouraged to construct creative coding levels using
-              the Quest Builder. Please maintain clean, respectful, and
-              appropriate content when naming and describing custom levels.
+              When building custom levels in Quest Builder and sharing them on the Community Board, please keep level names, descriptions, and designs friendly, fun, and appropriate for everyone.
             </p>
           </section>
 
           <section className="space-y-2 border-b border-black/40 pb-4">
             <h2 className="font-retro text-xs text-yellow-400 uppercase tracking-wider flex items-center gap-2">
-              <span>💻</span> 3. Code Execution Sandbox Rules
+              <span>💻</span> 3. Fair Play & Coding
             </h2>
             <p>
-              Code written in the level editor executes in a sandboxed client
-              environment. All game operations are bounded to protect
-              performance. Do not attempt malicious script injections.
+              Write code to solve quests, collect coins, and defeat sentinels! Have fun solving puzzles honestly and building creative challenges for fellow heroes.
             </p>
           </section>
 
           <section className="space-y-2">
             <h2 className="font-retro text-xs text-yellow-400 uppercase tracking-wider flex items-center gap-2">
-              <span>🏆</span> 4. Fair Play & Leaderboards
+              <span>🏆</span> 4. Enjoy the Game
             </h2>
             <p>
-              Leaderboard standings and creator stats are calculated
-              automatically based on genuine level completions and likes. Enjoy
-              the adventure and keep coding!
+              Logic Rush is built for pure enjoyment, learning, and puzzle solving. Play at your own pace, climb the leaderboards, and master the realm!
             </p>
           </section>
         </div>
 
-        {/* Back Link */}
+        {/* Back Button */}
         <div className="flex justify-center pt-2">
           <Link
             href="/"
             className="pixel-btn pixel-btn-emerald py-2 px-6 text-[10px] uppercase tracking-wider"
           >
-            ← Return to Realm
+            ← Return to Game
           </Link>
         </div>
       </main>
 
       {/* Footer */}
-      <footer className="py-3 px-6 bg-black/40 border-t-2 border-black text-center text-[9px] font-retro text-slate-500 z-10 flex items-center justify-between max-w-4xl mx-auto w-full">
+      <footer className="py-3 px-6 bg-black/40 border-t-2 border-black text-center text-[9px] font-retro text-slate-500 z-10 flex items-center justify-between max-w-3xl mx-auto w-full">
         <p>© 2026 LOGIC RUSH</p>
         <div className="flex gap-4">
           <Link

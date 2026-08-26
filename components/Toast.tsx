@@ -2,14 +2,16 @@
 
 import React, { createContext, useContext, useState, useCallback } from "react";
 
+export type ToastType = "success" | "error" | "info";
+
 interface Toast {
   id: string;
   message: string;
-  type?: "success" | "error" | "info";
+  type: ToastType;
 }
 
 interface ToastContextType {
-  showToast: (message: string, type?: "success" | "error" | "info") => void;
+  showToast: (message: string, type?: ToastType) => void;
 }
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
@@ -18,14 +20,14 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
 
   const showToast = useCallback(
-    (message: string, type: "success" | "error" | "info" = "error") => {
+    (message: string, type: ToastType = "info") => {
       const id = Math.random().toString(36).substring(2, 9);
       setToasts((prev) => [...prev, { id, message, type }]);
 
-      // Auto remove after 3 seconds
+      // Auto remove after 3.5 seconds
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 3000);
+      }, 3500);
     },
     [],
   );
@@ -79,42 +81,104 @@ export function useToast() {
 }
 
 function ToastItem({ toast }: { toast: Toast }) {
+  const isSuccess = toast.type === "success";
+  const isError = toast.type === "error";
+
+  // Dynamic Theme Colors based on type
+  const containerClasses = isSuccess
+    ? "bg-[#071912]/95 border-emerald-500/40 text-emerald-100 shadow-emerald-950/20"
+    : isError
+    ? "bg-[#1c0a11]/95 border-rose-500/40 text-rose-100 shadow-rose-950/20"
+    : "bg-[#0a1526]/95 border-cyan-500/40 text-cyan-100 shadow-cyan-950/20";
+
+  const iconBgClasses = isSuccess
+    ? "bg-emerald-500/20 text-emerald-400 border border-emerald-500/40"
+    : isError
+    ? "bg-rose-500/20 text-rose-400 border border-rose-500/40"
+    : "bg-cyan-500/20 text-cyan-400 border border-cyan-500/40";
+
+  const progressBarTrack = isSuccess
+    ? "bg-emerald-950/60"
+    : isError
+    ? "bg-rose-950/60"
+    : "bg-cyan-950/60";
+
+  const progressBarFill = isSuccess
+    ? "from-emerald-500 to-teal-400"
+    : isError
+    ? "from-rose-500 to-red-400"
+    : "from-cyan-500 to-blue-400";
+
   return (
     <div
-      className="pointer-events-auto relative overflow-hidden flex items-center gap-3.5 px-4.5 py-4 rounded-xl bg-slate-900/95 border border-red-500/20 shadow-2xl backdrop-blur-md text-slate-100 min-w-[300px]"
+      className={`pointer-events-auto relative overflow-hidden flex items-center gap-3.5 px-4.5 py-3.5 rounded-xl border backdrop-blur-md min-w-[280px] shadow-2xl transition-all ${containerClasses}`}
       style={{
         animation: "toastSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards",
       }}
     >
-      {/* Alert/Error Icon */}
-      <div className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-red-500/10 text-red-400">
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          fill="none"
-          viewBox="0 0 24 24"
-          strokeWidth={2}
-          stroke="currentColor"
-          className="w-5 h-5 animate-pulse"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
-          />
-        </svg>
+      {/* Dynamic Icon */}
+      <div
+        className={`shrink-0 w-8 h-8 flex items-center justify-center rounded-lg ${iconBgClasses}`}
+      >
+        {isSuccess ? (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={3}
+            stroke="currentColor"
+            className="w-5 h-5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="m4.5 12.75 6 6 9-13.5"
+            />
+          </svg>
+        ) : isError ? (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={2.5}
+            stroke="currentColor"
+            className="w-5 h-5 animate-pulse"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
+            />
+          </svg>
+        ) : (
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={2.5}
+            stroke="currentColor"
+            className="w-5 h-5"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"
+            />
+          </svg>
+        )}
       </div>
 
       {/* Message */}
-      <div className="grow text-[14px] font-medium leading-relaxed pr-2">
+      <div className="grow text-[13px] font-semibold leading-snug pr-2 font-sans">
         {toast.message}
       </div>
 
-      {/* Progress Bar Animation (3 seconds countdown) */}
-      <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-red-950/40">
+      {/* Progress Bar Animation (3.5 seconds countdown) */}
+      <div className={`absolute bottom-0 left-0 right-0 h-[3px] ${progressBarTrack}`}>
         <div
-          className="h-full bg-linear-to-r from-red-500 to-rose-400"
+          className={`h-full bg-linear-to-r ${progressBarFill}`}
           style={{
-            animation: "toastProgress 3s linear forwards",
+            animation: "toastProgress 3.5s linear forwards",
           }}
         />
       </div>
