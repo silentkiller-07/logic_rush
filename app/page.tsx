@@ -168,7 +168,7 @@ function LandingPageContent() {
         setShowAuthModal(false);
         setName("");
         setPassword("");
-        router.push("/levels");
+        window.location.href = "/levels";
       }
     } else {
       const res = await login(name, password);
@@ -179,7 +179,7 @@ function LandingPageContent() {
         setShowAuthModal(false);
         setName("");
         setPassword("");
-        router.push("/levels");
+        window.location.href = "/levels";
       }
     }
   };
@@ -194,7 +194,7 @@ function LandingPageContent() {
       setShowAuthModal(false);
       setName("");
       setPassword("");
-      router.push("/levels");
+      window.location.href = "/levels";
     }
   };
 
