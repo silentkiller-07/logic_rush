@@ -7,7 +7,16 @@ import { useGameStore, User } from "@/store/useGameStore";
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (name: string, password: string) => Promise<boolean>;
+  login: (
+    name: string,
+    password: string,
+    reactivate?: boolean,
+  ) => Promise<{
+    success: boolean;
+    isDeactivated?: boolean;
+    deactivatedAt?: string;
+    permanentDeleteAt?: string;
+  }>;
   register: (
     name: string,
     password: string,
@@ -16,6 +25,7 @@ interface AuthContextType {
   logout: () => Promise<void>;
   updateAvatar: (avatarId: string) => Promise<boolean>;
   changePassword: (newPassword: string) => Promise<boolean>;
+  deleteAccount: (pin: string, permanent: boolean) => Promise<boolean>;
   refreshUser: () => Promise<void>;
 }
 
@@ -33,6 +43,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const storeLogout = useGameStore((state) => state.logout);
   const storeUpdateAvatar = useGameStore((state) => state.updateAvatar);
   const storeChangePassword = useGameStore((state) => state.changePassword);
+  const storeDeleteAccount = useGameStore((state) => state.deleteAccount);
 
   const refreshUser = async () => {
     await fetchMe();
@@ -42,8 +53,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     fetchMe();
   }, [fetchMe]);
 
-  const login = async (name: string, password: string): Promise<boolean> => {
-    return storeLogin(name, password, showToast);
+  const login = async (
+    name: string,
+    password: string,
+    reactivate?: boolean,
+  ) => {
+    return storeLogin(name, password, showToast, reactivate);
   };
 
   const register = async (
@@ -66,6 +81,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return storeChangePassword(newPassword, showToast);
   };
 
+  const deleteAccount = async (pin: string, permanent: boolean): Promise<boolean> => {
+    return storeDeleteAccount(pin, permanent, showToast);
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -76,6 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         logout,
         updateAvatar,
         changePassword,
+        deleteAccount,
         refreshUser,
       }}
     >

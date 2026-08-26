@@ -3,19 +3,23 @@ import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedUser } from "@/lib/auth";
 import { ObjectId } from "mongodb";
 import { syncCreatorPublishCount } from "@/lib/stats";
+import { cleanupExpiredAccounts } from "@/lib/cleanup";
 
 // GET /api/community-levels - Fetch published community levels
 export async function GET(req: NextRequest) {
   try {
     const { db } = await connectToDatabase();
-    
+
+    // Lazily clean up any soft-deleted accounts whose 7 days have passed
+    await cleanupExpiredAccounts(db);
+
     // Extract query parameters
     const searchParams = req.nextUrl.searchParams;
     const search = searchParams.get("search") || "";
     const sort = searchParams.get("sort") || "newest";
-    
-    // Build query (only show published levels)
-    const query: any = { isPublished: true };
+
+    // Build query (only show published levels, excluding soft-deleted creators)
+    const query: any = { isPublished: true, creatorIsDeleted: { $ne: true } };
     
     if (search) {
       query.$or = [

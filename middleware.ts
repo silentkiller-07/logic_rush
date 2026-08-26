@@ -31,7 +31,9 @@ export function middleware(request: NextRequest) {
     pathname === "/play" ||
     pathname.startsWith("/play/") ||
     pathname === "/builder" ||
-    pathname.startsWith("/builder/");
+    pathname.startsWith("/builder/") ||
+    pathname === "/profile" ||
+    pathname.startsWith("/profile/");
 
   if (isProtectedPath && !isAuthorized) {
     const loginUrl = new URL("/?auth=login", request.url);
@@ -50,5 +52,7 @@ export const config = {
     "/play/:path*",
     "/builder",
     "/builder/:path*",
+    "/profile",
+    "/profile/:path*",
   ],
 };

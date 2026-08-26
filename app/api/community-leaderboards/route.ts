@@ -8,40 +8,48 @@ export async function GET(req: NextRequest) {
     const { db } = await connectToDatabase();
     await ensureStatsIndexes(db);
 
-    // 1. Global Creators Leaderboard
-    const creatorsByLikes = await db.collection("creator_stats")
-      .find()
+    // 1. Global Creators Leaderboard (exclude soft-deleted creators)
+    const creatorQuery = { isDeleted: { $ne: true } };
+    const creatorsByLikes = await db
+      .collection("creator_stats")
+      .find(creatorQuery)
       .sort({ totalLikes: -1, totalPlays: -1 })
       .limit(10)
       .toArray();
 
-    const creatorsByPlays = await db.collection("creator_stats")
-      .find()
+    const creatorsByPlays = await db
+      .collection("creator_stats")
+      .find(creatorQuery)
       .sort({ totalPlays: -1, totalLikes: -1 })
       .limit(10)
       .toArray();
 
-    const creatorsByCompletions = await db.collection("creator_stats")
-      .find()
+    const creatorsByCompletions = await db
+      .collection("creator_stats")
+      .find(creatorQuery)
       .sort({ totalCompletions: -1, totalLikes: -1 })
       .limit(10)
       .toArray();
 
-    // 2. Top Levels Leaderboard
-    const levelsByPlays = await db.collection("community_levels")
-      .find({ isPublished: true })
+    // 2. Top Levels Leaderboard (exclude published levels of soft-deleted creators)
+    const levelQuery = { isPublished: true, creatorIsDeleted: { $ne: true } };
+    const levelsByPlays = await db
+      .collection("community_levels")
+      .find(levelQuery)
       .sort({ playCount: -1, likeCount: -1 })
       .limit(10)
       .toArray();
 
-    const levelsByLikes = await db.collection("community_levels")
-      .find({ isPublished: true })
+    const levelsByLikes = await db
+      .collection("community_levels")
+      .find(levelQuery)
       .sort({ likeCount: -1, playCount: -1 })
       .limit(10)
       .toArray();
 
-    const levelsByCompletions = await db.collection("community_levels")
-      .find({ isPublished: true })
+    const levelsByCompletions = await db
+      .collection("community_levels")
+      .find(levelQuery)
       .sort({ completionCount: -1, likeCount: -1 })
       .limit(10)
       .toArray();

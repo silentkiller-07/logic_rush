@@ -112,6 +112,10 @@ function LandingPageContent() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isRegistering, setIsRegistering] = useState(false);
 
+  // Reactivation Prompt State
+  const [showReactivateModal, setShowReactivateModal] = useState(false);
+  const [reactivateLoading, setReactivateLoading] = useState(false);
+
   // Form Fields
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
@@ -154,17 +158,37 @@ function LandingPageContent() {
     }
 
     setFormLoading(true);
-    let success = false;
 
     if (isRegistering) {
-      success = await register(name, password, selectedAvatar);
+      const success = await register(name, password, selectedAvatar);
+      setFormLoading(false);
+      if (success) {
+        setShowAuthModal(false);
+        setName("");
+        setPassword("");
+        router.push("/levels");
+      }
     } else {
-      success = await login(name, password);
+      const res = await login(name, password);
+      setFormLoading(false);
+      if (res.isDeactivated) {
+        setShowReactivateModal(true);
+      } else if (res.success) {
+        setShowAuthModal(false);
+        setName("");
+        setPassword("");
+        router.push("/levels");
+      }
     }
+  };
 
-    setFormLoading(false);
+  const handleConfirmReactivate = async () => {
+    setReactivateLoading(true);
+    const res = await login(name, password, true);
+    setReactivateLoading(false);
 
-    if (success) {
+    if (res.success) {
+      setShowReactivateModal(false);
       setShowAuthModal(false);
       setName("");
       setPassword("");
@@ -416,6 +440,55 @@ function LandingPageContent() {
                 </Link>
               </p>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Account Reactivation Confirmation Modal */}
+      {showReactivateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xs">
+          <div className="relative w-full max-w-md pixel-box bg-[#091522] border-4 border-yellow-500 p-6 md:p-8 animate-in zoom-in-95 duration-150 z-10 space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b-4 border-black">
+              <h3 className="font-retro text-xs text-yellow-400 uppercase tracking-wider flex items-center gap-2">
+                <span>🔄</span> REACTIVATE ACCOUNT?
+              </h3>
+              <button
+                onClick={() => setShowReactivateModal(false)}
+                className="w-7 h-7 border-2 border-black bg-red-600 hover:bg-red-500 text-white flex items-center justify-center shadow-[1px_1px_0px_0px_#000000] focus:outline-none"
+              >
+                <span className="font-retro text-[10px]">X</span>
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-300 font-medium leading-relaxed">
+              <p>
+                Welcome back, <strong className="text-yellow-400">{name}</strong>! Your account is currently in a <strong className="text-emerald-400">DEACTIVATED</strong> state.
+              </p>
+              <p className="p-3 bg-slate-950 border border-slate-800 text-[10px] text-slate-400 font-mono">
+                Reactivating will restore your character, level progress, and community creations.
+              </p>
+              <p className="text-slate-300">
+                Would you like to reactivate your account now?
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowReactivateModal(false)}
+                className="pixel-btn py-2 px-4 text-[9px] uppercase"
+              >
+                CANCEL
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmReactivate}
+                disabled={reactivateLoading}
+                className="pixel-btn pixel-btn-emerald py-2 px-5 text-[9px] uppercase"
+              >
+                {reactivateLoading ? "ACTIVATING..." : "YES, REACTIVATE ACCOUNT"}
+              </button>
+            </div>
           </div>
         </div>
       )}

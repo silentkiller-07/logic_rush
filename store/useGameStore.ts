@@ -27,7 +27,13 @@ interface GameStoreState {
     name: string,
     password: string,
     showToast: (msg: string, type?: "success" | "error" | "info") => void,
-  ) => Promise<boolean>;
+    reactivate?: boolean,
+  ) => Promise<{
+    success: boolean;
+    isDeactivated?: boolean;
+    deactivatedAt?: string;
+    permanentDeleteAt?: string;
+  }>;
   register: (
     name: string,
     password: string,
@@ -43,6 +49,11 @@ interface GameStoreState {
   ) => Promise<boolean>;
   changePassword: (
     newPassword: string,
+    showToast: (msg: string, type?: "success" | "error" | "info") => void,
+  ) => Promise<boolean>;
+  deleteAccount: (
+    pin: string,
+    permanent: boolean,
     showToast: (msg: string, type?: "success" | "error" | "info") => void,
   ) => Promise<boolean>;
 
@@ -81,28 +92,44 @@ export const useGameStore = create<GameStoreState>((set) => ({
     }
   },
 
-  login: async (name, password, showToast) => {
+  login: async (name, password, showToast, reactivate) => {
     try {
       set({ loading: true });
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, password }),
+        body: JSON.stringify({ name, password, reactivate }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
         showToast(data.error || "Login failed", "error");
-        return false;
+        return { success: false };
+      }
+
+      if (data.isDeactivated) {
+        return {
+          success: false,
+          isDeactivated: true,
+          deactivatedAt: data.deactivatedAt,
+          permanentDeleteAt: data.permanentDeleteAt,
+        };
       }
 
       set({ user: data.user });
-      showToast("Welcome back, " + data.user.name + "!", "success");
-      return true;
+      if (data.restored) {
+        showToast(
+          data.message || "Account reactivated! Welcome back.",
+          "success",
+        );
+      } else {
+        showToast("Welcome back, " + data.user.name + "!", "success");
+      }
+      return { success: true };
     } catch {
       showToast("Network error. Please try again.", "error");
-      return false;
+      return { success: false };
     } finally {
       set({ loading: false });
     }
@@ -195,6 +222,30 @@ export const useGameStore = create<GameStoreState>((set) => ({
         data.message || "Security PIN updated successfully!",
         "success",
       );
+      return true;
+    } catch {
+      showToast("Network error. Please try again.", "error");
+      return false;
+    }
+  },
+
+  deleteAccount: async (pin, permanent, showToast) => {
+    try {
+      const res = await fetch("/api/auth/delete-account", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin, permanent }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        showToast(data.error || "Failed to delete account", "error");
+        return false;
+      }
+
+      set({ user: null });
+      showToast(data.message || "Account deleted.", "info");
       return true;
     } catch {
       showToast("Network error. Please try again.", "error");
