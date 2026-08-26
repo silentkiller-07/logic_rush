@@ -15,6 +15,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://logicrush.vercel.app"),
   title: "Logic Rush | Pixel-Art Coding Adventure",
   description:
     "Code, explore, and conquer! Master programming and logic solving through an immersive pixel-art retro grid game.",

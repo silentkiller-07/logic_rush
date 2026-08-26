@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { decryptUserId, SESSION_COOKIE_NAME } from "@/lib/auth";
 
-export function proxy(request: NextRequest) {
+export const runtime = "nodejs";
+
+export function middleware(request: NextRequest) {
   const token = request.cookies.get(SESSION_COOKIE_NAME)?.value;
 
   let isAuthorized = false;
@@ -22,7 +24,7 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(levelsUrl);
   }
 
-  // Protected paths
+  // Protected paths requiring hero authentication
   const isProtectedPath =
     pathname === "/levels" ||
     pathname.startsWith("/levels/") ||

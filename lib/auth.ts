@@ -2,12 +2,7 @@ import crypto from "crypto";
 import { Db } from "mongodb";
 import { cookies } from "next/headers";
 
-const LOGIN_KEY = process.env.LOGIN_KEY;
-if (!LOGIN_KEY) {
-  throw new Error("Please provide LOGIN_KEY in the environment variables");
-}
-
-export const SESSION_COOKIE_NAME = LOGIN_KEY;
+export const SESSION_COOKIE_NAME = process.env.LOGIN_KEY || "logic_rush_session";
 
 // Simple and secure hash helper using Node's crypto
 const getEncryptionKey = (): Buffer => {

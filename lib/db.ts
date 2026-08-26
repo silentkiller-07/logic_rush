@@ -1,15 +1,5 @@
 import { MongoClient, Db } from "mongodb";
 
-const MONGODB_URI = process.env.MONGODB_URI;
-const MONGODB_DB = process.env.MONGODB_DB;
-
-if (!MONGODB_URI || !MONGODB_DB) {
-  throw new Error("Please provide MONGODB_URI and MONGODB_DB in the environment variables");
-}
-
-const uri: string = MONGODB_URI;
-const dbName: string = MONGODB_DB;
-
 // Global is used here to maintain a cached connection across hot reloads
 // in development. This prevents connections from growing exponentially
 // during API Route usage.
@@ -21,11 +11,18 @@ export async function connectToDatabase() {
     return { client: cachedClient, db: cachedDb };
   }
 
+  const MONGODB_URI = process.env.MONGODB_URI;
+  const MONGODB_DB = process.env.MONGODB_DB;
+
+  if (!MONGODB_URI || !MONGODB_DB) {
+    throw new Error("Please provide MONGODB_URI and MONGODB_DB in the environment variables");
+  }
+
   // Set the connection options
-  const client = new MongoClient(uri);
+  const client = new MongoClient(MONGODB_URI);
 
   await client.connect();
-  const db = client.db(dbName);
+  const db = client.db(MONGODB_DB);
 
   cachedClient = client;
   cachedDb = db;

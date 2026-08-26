@@ -69,8 +69,21 @@ export default function executeCode(
   let switchesActivated = initialStats?.switchesActivated ?? 0;
   let hammersCount = initialStats?.hammersCount ?? 0;
 
+  // Step counter for infinite loop prevention
+  let stepCount = 0;
+  const MAX_STEPS = 2000;
+  const checkStepLimit = () => {
+    stepCount++;
+    if (stepCount > MAX_STEPS) {
+      throw new Error(
+        "Execution limit reached (max 2,000 operations). Infinite loop detected!",
+      );
+    }
+  };
+
   // Helper to push a state frame
   const pushFrame = () => {
+    checkStepLimit();
     frames.push({
       position: { ...virtualPos },
       grid: virtualGrid.map((row) => [...row]),
@@ -97,6 +110,7 @@ export default function executeCode(
   };
 
   const getTileAhead = (dir?: string): number => {
+    checkStepLimit();
     const { dx, dy } = resolveDirection(dir);
     const nextX = virtualPos.x + dx;
     const nextY = virtualPos.y + dy;

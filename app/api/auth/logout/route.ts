@@ -5,7 +5,10 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth";
 export async function POST() {
   try {
     const cookieStore = await cookies();
-    cookieStore.delete(SESSION_COOKIE_NAME);
+    cookieStore.delete({
+      name: SESSION_COOKIE_NAME,
+      path: "/",
+    });
 
     return NextResponse.json({ success: true });
   } catch (error: any) {
