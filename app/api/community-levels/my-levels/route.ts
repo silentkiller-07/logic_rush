@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedUser } from "@/lib/auth";
 
@@ -7,18 +7,18 @@ export async function GET() {
   try {
     const { db } = await connectToDatabase();
     const user = await getAuthenticatedUser(db);
-    
+
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    
+
     // Fetch levels belonging to this user
     const levelsCursor = db
       .collection("community_levels")
       .find({ userId: user.userId })
       .sort({ updatedAt: -1 });
     const levels = await levelsCursor.toArray();
-    
+
     // Map _id to id
     const formattedLevels = levels.map((lvl) => ({
       id: lvl._id.toString(),
@@ -33,11 +33,13 @@ export async function GET() {
       completionCount: lvl.completionCount || 0,
       likedBy: lvl.likedBy || [],
       createdAt: lvl.createdAt,
-      updatedAt: lvl.updatedAt
+      updatedAt: lvl.updatedAt,
     }));
-    
+
     // Fetch creator stats for the dashboard
-    const creatorStats = await db.collection("creator_stats").findOne({ userId: user.userId });
+    const creatorStats = await db
+      .collection("creator_stats")
+      .findOne({ userId: user.userId });
     const statsPayload = creatorStats
       ? {
           publishedLevelsCount: creatorStats.publishedLevelsCount || 0,
@@ -48,9 +50,18 @@ export async function GET() {
         }
       : {
           publishedLevelsCount: levels.filter((lvl) => lvl.isPublished).length,
-          totalPlays: levels.reduce((acc, lvl) => acc + (lvl.playCount || 0), 0),
-          totalCompletions: levels.reduce((acc, lvl) => acc + (lvl.completionCount || 0), 0),
-          totalLikes: levels.reduce((acc, lvl) => acc + (lvl.likeCount || 0), 0),
+          totalPlays: levels.reduce(
+            (acc, lvl) => acc + (lvl.playCount || 0),
+            0,
+          ),
+          totalCompletions: levels.reduce(
+            (acc, lvl) => acc + (lvl.completionCount || 0),
+            0,
+          ),
+          totalLikes: levels.reduce(
+            (acc, lvl) => acc + (lvl.likeCount || 0),
+            0,
+          ),
           totalUniquePlayers: 0,
         };
 
@@ -60,6 +71,9 @@ export async function GET() {
     });
   } catch (error) {
     console.error("Error in GET /api/community-levels/my-levels:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }

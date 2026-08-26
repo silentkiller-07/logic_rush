@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDatabase } from "@/lib/db";
 import { getAuthenticatedUser } from "@/lib/auth";
-import { ObjectId } from "mongodb";
 import { syncCreatorPublishCount } from "@/lib/stats";
 import { cleanupExpiredAccounts } from "@/lib/cleanup";
 
@@ -20,14 +19,14 @@ export async function GET(req: NextRequest) {
 
     // Build query (only show published levels, excluding soft-deleted creators)
     const query: any = { isPublished: true, creatorIsDeleted: { $ne: true } };
-    
+
     if (search) {
       query.$or = [
         { name: { $regex: search, $options: "i" } },
-        { creatorName: { $regex: search, $options: "i" } }
+        { creatorName: { $regex: search, $options: "i" } },
       ];
     }
-    
+
     // Build sort options
     let sortOption: any = { createdAt: -1 };
     if (sort === "mostPlayed") {
@@ -37,11 +36,14 @@ export async function GET(req: NextRequest) {
     } else if (sort === "newest") {
       sortOption = { createdAt: -1 };
     }
-    
+
     // Fetch levels
-    const levelsCursor = db.collection("community_levels").find(query).sort(sortOption);
+    const levelsCursor = db
+      .collection("community_levels")
+      .find(query)
+      .sort(sortOption);
     const levels = await levelsCursor.toArray();
-    
+
     // Map _id to id
     const formattedLevels = levels.map((lvl) => ({
       id: lvl._id.toString(),
@@ -56,13 +58,16 @@ export async function GET(req: NextRequest) {
       completionCount: lvl.completionCount || 0,
       likedBy: lvl.likedBy || [],
       createdAt: lvl.createdAt,
-      updatedAt: lvl.updatedAt
+      updatedAt: lvl.updatedAt,
     }));
-    
+
     return NextResponse.json({ levels: formattedLevels });
   } catch (error) {
     console.error("Error in GET /api/community-levels:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }
 
@@ -71,21 +76,27 @@ export async function POST(req: NextRequest) {
   try {
     const { db } = await connectToDatabase();
     const user = await getAuthenticatedUser(db);
-    
+
     if (!user) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    
+
     const { name, description, mapData, isPublished } = await req.json();
-    
+
     // Validation
     if (!name || typeof name !== "string" || name.trim().length === 0) {
-      return NextResponse.json({ error: "Level name is required" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Level name is required" },
+        { status: 400 },
+      );
     }
     if (!mapData || !mapData.grid || !Array.isArray(mapData.grid)) {
-      return NextResponse.json({ error: "Invalid map data grid" }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid map data grid" },
+        { status: 400 },
+      );
     }
-    
+
     const newLevel = {
       userId: user.userId,
       creatorName: user.name,
@@ -97,24 +108,27 @@ export async function POST(req: NextRequest) {
       likeCount: 0,
       likedBy: [],
       createdAt: new Date(),
-      updatedAt: new Date()
+      updatedAt: new Date(),
     };
-    
+
     const result = await db.collection("community_levels").insertOne(newLevel);
-    
+
     if (newLevel.isPublished) {
       await syncCreatorPublishCount(db, user.userId, user.name);
     }
-    
+
     return NextResponse.json({
       success: true,
       level: {
         id: result.insertedId.toString(),
-        ...newLevel
-      }
+        ...newLevel,
+      },
     });
   } catch (error) {
     console.error("Error in POST /api/community-levels:", error);
-    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+    return NextResponse.json(
+      { error: "Internal server error" },
+      { status: 500 },
+    );
   }
 }

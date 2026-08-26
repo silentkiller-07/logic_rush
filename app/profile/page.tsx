@@ -10,7 +10,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 
 export default function ProfilePage() {
-  const { user, loading, updateAvatar, changePassword, deleteAccount } = useAuth();
+  const { user, loading, updateAvatar, changePassword, deleteAccount } =
+    useAuth();
   const { showToast } = useToast();
   const router = useRouter();
 
@@ -243,7 +244,8 @@ export default function ProfilePage() {
                 <span>⚠️</span> Danger Zone — Delete Account
               </h3>
               <p className="text-slate-400 text-[10px] mt-1 font-medium">
-                Deactivating your account hides your progress. You can return within 7 days to restore.
+                Deactivating your account hides your progress. You can return
+                within 7 days to restore.
               </p>
             </div>
             <button
@@ -291,11 +293,17 @@ export default function ProfilePage() {
               <div className="p-3 bg-slate-950 border border-slate-800 text-[11px] leading-relaxed space-y-2">
                 {!isPermanent ? (
                   <p className="text-emerald-400 font-medium">
-                    ⏱️ <strong className="text-white">7-Day Grace Period:</strong> Your account will be deactivated. You can log back in within 7 days to restore your account and progress.
+                    ⏱️{" "}
+                    <strong className="text-white">7-Day Grace Period:</strong>{" "}
+                    Your account will be deactivated. You can log back in within
+                    7 days to restore your account and progress.
                   </p>
                 ) : (
                   <p className="text-rose-400 font-medium">
-                    🔥 <strong className="text-white">Permanent Deletion:</strong> All your data will be permanently wiped immediately. Your username will be freed. This action CANNOT be undone.
+                    🔥{" "}
+                    <strong className="text-white">Permanent Deletion:</strong>{" "}
+                    All your data will be permanently wiped immediately. Your
+                    username will be freed. This action CANNOT be undone.
                   </p>
                 )}
               </div>
@@ -336,7 +344,11 @@ export default function ProfilePage() {
                   disabled={deleteLoading}
                   className="pixel-btn border-red-700 bg-red-950 hover:bg-red-800 text-white py-2 px-5 text-[9px] uppercase"
                 >
-                  {deleteLoading ? "DELETING..." : isPermanent ? "PERMANENT DELETE" : "CONFIRM DELETE"}
+                  {deleteLoading
+                    ? "DELETING..."
+                    : isPermanent
+                      ? "PERMANENT DELETE"
+                      : "CONFIRM DELETE"}
                 </button>
               </div>
             </form>
@@ -348,10 +360,16 @@ export default function ProfilePage() {
       <footer className="py-3 px-6 bg-black/40 border-t-2 border-black text-center text-[9px] font-retro text-slate-500 z-10 flex items-center justify-between max-w-4xl mx-auto w-full">
         <p>© 2026 LOGIC RUSH</p>
         <div className="flex gap-4">
-          <Link href="/privacy" className="text-slate-400 hover:text-white transition-colors">
+          <Link
+            href="/privacy"
+            className="text-slate-400 hover:text-white transition-colors"
+          >
             Privacy Policy
           </Link>
-          <Link href="/terms" className="text-slate-400 hover:text-white transition-colors">
+          <Link
+            href="/terms"
+            className="text-slate-400 hover:text-white transition-colors"
+          >
             Terms of Service
           </Link>
         </div>

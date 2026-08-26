@@ -28,9 +28,11 @@ interface GameStoreState {
     password: string,
     showToast: (msg: string, type?: "success" | "error" | "info") => void,
     reactivate?: boolean,
+    permanentDelete?: boolean,
   ) => Promise<{
     success: boolean;
     isDeactivated?: boolean;
+    permanentlyDeleted?: boolean;
     deactivatedAt?: string;
     permanentDeleteAt?: string;
   }>;
@@ -92,13 +94,13 @@ export const useGameStore = create<GameStoreState>((set) => ({
     }
   },
 
-  login: async (name, password, showToast, reactivate) => {
+  login: async (name, password, showToast, reactivate, permanentDelete) => {
     try {
       set({ loading: true });
       const res = await fetch("/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, password, reactivate }),
+        body: JSON.stringify({ name, password, reactivate, permanentDelete }),
       });
 
       const data = await res.json();
@@ -106,6 +108,11 @@ export const useGameStore = create<GameStoreState>((set) => ({
       if (!res.ok) {
         showToast(data.error || "Login failed", "error");
         return { success: false };
+      }
+
+      if (data.permanentlyDeleted) {
+        showToast(data.message || "Account permanently deleted.", "info");
+        return { success: false, permanentlyDeleted: true };
       }
 
       if (data.isDeactivated) {

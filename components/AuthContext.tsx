@@ -11,9 +11,11 @@ interface AuthContextType {
     name: string,
     password: string,
     reactivate?: boolean,
+    permanentDelete?: boolean,
   ) => Promise<{
     success: boolean;
     isDeactivated?: boolean;
+    permanentlyDeleted?: boolean;
     deactivatedAt?: string;
     permanentDeleteAt?: string;
   }>;
@@ -57,8 +59,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     name: string,
     password: string,
     reactivate?: boolean,
+    permanentDelete?: boolean,
   ) => {
-    return storeLogin(name, password, showToast, reactivate);
+    return storeLogin(name, password, showToast, reactivate, permanentDelete);
   };
 
   const register = async (
@@ -81,7 +84,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return storeChangePassword(newPassword, showToast);
   };
 
-  const deleteAccount = async (pin: string, permanent: boolean): Promise<boolean> => {
+  const deleteAccount = async (
+    pin: string,
+    permanent: boolean,
+  ): Promise<boolean> => {
     return storeDeleteAccount(pin, permanent, showToast);
   };
 

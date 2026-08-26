@@ -2,10 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { connectToDatabase } from "@/lib/db";
 import { createSession, SESSION_COOKIE_NAME, verifyPassword } from "@/lib/auth";
+import { permanentlyDeleteUser } from "@/lib/cleanup";
 
 export async function POST(req: NextRequest) {
   try {
-    const { name, password, reactivate } = await req.json();
+    const { name, password, reactivate, permanentDelete } = await req.json();
 
     if (!name) {
       return NextResponse.json(
@@ -75,13 +76,23 @@ export async function POST(req: NextRequest) {
         );
       }
 
+      // If user chooses immediate permanent deletion from the reactivation prompt
+      if (permanentDelete) {
+        await permanentlyDeleteUser(db, user.userId);
+        return NextResponse.json({
+          permanentlyDeleted: true,
+          message: "Your account has been permanently deleted.",
+        });
+      }
+
       // If user has not confirmed reactivation, ask for confirmation
       if (!reactivate) {
         return NextResponse.json({
           isDeactivated: true,
           deactivatedAt: user.deactivatedAt,
           permanentDeleteAt: user.permanentDeleteAt,
-          message: "Your account is currently deactivated. Would you like to reactivate it?",
+          message:
+            "Your account is currently deactivated. Would you like to reactivate or permanently delete it?",
         });
       }
 
@@ -99,15 +110,16 @@ export async function POST(req: NextRequest) {
       );
 
       // Restore community levels and stats visibility
-      await db.collection("community_levels").updateMany(
-        { userId: user.userId },
-        { $unset: { creatorIsDeleted: "" } },
-      );
+      await db
+        .collection("community_levels")
+        .updateMany(
+          { userId: user.userId },
+          { $unset: { creatorIsDeleted: "" } },
+        );
 
-      await db.collection("creator_stats").updateOne(
-        { userId: user.userId },
-        { $unset: { isDeleted: "" } },
-      );
+      await db
+        .collection("creator_stats")
+        .updateOne({ userId: user.userId }, { $unset: { isDeleted: "" } });
 
       wasRestored = true;
     }
@@ -136,7 +148,7 @@ export async function POST(req: NextRequest) {
         ? "Welcome back! Your account has been fully restored."
         : undefined,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error in POST /api/auth/login:", error);
     return NextResponse.json(
       { error: "Internal server error" },

@@ -114,6 +114,8 @@ function LandingPageContent() {
 
   // Reactivation Prompt State
   const [showReactivateModal, setShowReactivateModal] = useState(false);
+  const [showConfirmPermanentModal, setShowConfirmPermanentModal] =
+    useState(false);
   const [reactivateLoading, setReactivateLoading] = useState(false);
 
   // Form Fields
@@ -193,6 +195,20 @@ function LandingPageContent() {
       setName("");
       setPassword("");
       router.push("/levels");
+    }
+  };
+
+  const handlePermanentDeleteFromModal = async () => {
+    setReactivateLoading(true);
+    const res = await login(name, password, false, true);
+    setReactivateLoading(false);
+
+    if (res.permanentlyDeleted) {
+      setShowConfirmPermanentModal(false);
+      setShowReactivateModal(false);
+      setShowAuthModal(false);
+      setName("");
+      setPassword("");
     }
   };
 
@@ -444,13 +460,13 @@ function LandingPageContent() {
         </div>
       )}
 
-      {/* Account Reactivation Confirmation Modal */}
+      {/* Account Reactivation Choice Modal */}
       {showReactivateModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 backdrop-blur-xs">
           <div className="relative w-full max-w-md pixel-box bg-[#091522] border-4 border-yellow-500 p-6 md:p-8 animate-in zoom-in-95 duration-150 z-10 space-y-5">
             <div className="flex items-center justify-between pb-3 border-b-4 border-black">
               <h3 className="font-retro text-xs text-yellow-400 uppercase tracking-wider flex items-center gap-2">
-                <span>🔄</span> REACTIVATE ACCOUNT?
+                <span>🔄</span> ACCOUNT DEACTIVATED
               </h3>
               <button
                 onClick={() => setShowReactivateModal(false)}
@@ -462,31 +478,103 @@ function LandingPageContent() {
 
             <div className="space-y-3 text-xs text-slate-300 font-medium leading-relaxed">
               <p>
-                Welcome back, <strong className="text-yellow-400">{name}</strong>! Your account is currently in a <strong className="text-emerald-400">DEACTIVATED</strong> state.
+                Welcome back,{" "}
+                <strong className="text-yellow-400">{name}</strong>! Your
+                account is currently in a{" "}
+                <strong className="text-emerald-400">DEACTIVATED</strong> state.
               </p>
               <p className="p-3 bg-slate-950 border border-slate-800 text-[10px] text-slate-400 font-mono">
-                Reactivating will restore your character, level progress, and community creations.
+                Reactivating will restore your character, level progress, and
+                community creations.
               </p>
               <p className="text-slate-300">
-                Would you like to reactivate your account now?
+                Choose an action below to proceed:
               </p>
             </div>
 
-            <div className="flex justify-end gap-3 pt-2">
+            {/* Action Buttons Stack */}
+            <div className="space-y-2.5 pt-2 border-t border-slate-800">
               <button
                 type="button"
-                onClick={() => setShowReactivateModal(false)}
+                onClick={handleConfirmReactivate}
+                disabled={reactivateLoading}
+                className="w-full pixel-btn pixel-btn-emerald py-2.5 text-[10px] uppercase tracking-wider flex items-center justify-center gap-2"
+              >
+                <span>⚡</span>{" "}
+                {reactivateLoading ? "ACTIVATING..." : "REACTIVATE MY ACCOUNT"}
+              </button>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowConfirmPermanentModal(true)}
+                  disabled={reactivateLoading}
+                  className="flex-1 pixel-btn border-red-700 bg-red-950/80 hover:bg-red-900 text-rose-300 py-2 text-[9px] uppercase tracking-wider"
+                >
+                  🔥 PERMANENT DELETE
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReactivateModal(false)}
+                  className="flex-1 pixel-btn py-2 text-[9px] uppercase tracking-wider"
+                >
+                  CANCEL
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Dedicated Permanent Delete Confirmation Modal */}
+      {showConfirmPermanentModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/95 backdrop-blur-xs">
+          <div className="relative w-full max-w-md pixel-box bg-[#1c080d] border-4 border-rose-800 p-6 md:p-8 animate-in zoom-in-95 duration-150 z-20 space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b-4 border-black">
+              <h3 className="font-retro text-xs text-rose-400 uppercase tracking-wider flex items-center gap-2">
+                <span>⚠️</span> PERMANENT DELETION WARNING
+              </h3>
+              <button
+                onClick={() => setShowConfirmPermanentModal(false)}
+                className="w-7 h-7 border-2 border-black bg-red-600 hover:bg-red-500 text-white flex items-center justify-center shadow-[1px_1px_0px_0px_#000000] focus:outline-none"
+              >
+                <span className="font-retro text-[10px]">X</span>
+              </button>
+            </div>
+
+            <div className="space-y-3 text-xs text-slate-300 font-medium leading-relaxed">
+              <p className="text-rose-300 font-semibold">
+                Are you sure you want to permanently delete your account?
+              </p>
+              <div className="p-3 bg-black/60 border border-rose-950 text-[10px] text-slate-400 font-mono space-y-1">
+                <p>• All level progress and stats will be permanently wiped.</p>
+                <p>• All community levels will be deleted.</p>
+                <p>
+                  • Your username{" "}
+                  <strong className="text-yellow-400">{name}</strong> will be
+                  freed for anyone to use.
+                </p>
+                <p className="text-rose-400 pt-1 font-bold">
+                  THIS ACTION CANNOT BE UNDONE OR RECOVERED!
+                </p>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2 border-t border-rose-950">
+              <button
+                type="button"
+                onClick={() => setShowConfirmPermanentModal(false)}
                 className="pixel-btn py-2 px-4 text-[9px] uppercase"
               >
                 CANCEL
               </button>
               <button
                 type="button"
-                onClick={handleConfirmReactivate}
+                onClick={handlePermanentDeleteFromModal}
                 disabled={reactivateLoading}
-                className="pixel-btn pixel-btn-emerald py-2 px-5 text-[9px] uppercase"
+                className="pixel-btn border-red-700 bg-red-800 hover:bg-red-700 text-white py-2 px-5 text-[9px] uppercase font-bold"
               >
-                {reactivateLoading ? "ACTIVATING..." : "YES, REACTIVATE ACCOUNT"}
+                {reactivateLoading ? "DELETING..." : "CONFIRM PERMANENT DELETE"}
               </button>
             </div>
           </div>
