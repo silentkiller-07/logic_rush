@@ -1,7 +1,17 @@
 {
-  "name": "quest-game",
+  "name": "logic-rush",
   "version": "0.1.0",
   "private": true,
+  "description": "An immersive pixel-art retro grid coding puzzle adventure with a custom level builder and community leaderboards.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fa-salu/logic_rush.git"
+  },
+  "bugs": {
+    "url": "https://github.com/fa-salu/logic_rush/issues"
+  },
+  "homepage": "https://github.com/fa-salu/logic_rush#readme",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

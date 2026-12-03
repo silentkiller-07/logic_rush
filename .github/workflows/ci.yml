@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  lint-and-build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        continue-on-error: true
+        run: npm run lint
+
+      - name: Build Next.js app
+        env:
+          NEXT_PUBLIC_APP_URL: http://localhost:3000
+          MONGODB_URI: mongodb://localhost:27017/logic_rush
+          MONGODB_DB: logic_rush
+          LOGIN_KEY: ci_session_key
+          ENCRYPTION_KEY: ci_encryption_key_placeholder
+        run: npm run build

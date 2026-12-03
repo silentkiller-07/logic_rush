@@ -1,36 +1,82 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Logic Rush
+
+**Logic Rush** is an immersive pixel-art retro grid coding puzzle adventure built with Next.js, TypeScript, Tailwind CSS, Zustand, and MongoDB. Solve logic challenges by writing code, build custom levels, and compete on community leaderboards.
+
+## Features
+
+- **Grid Coding Puzzles**: Navigate levels and solve challenges using JavaScript logic.
+- **Custom Level Builder**: Create, test, and share your own levels with the community.
+- **Community Levels & Leaderboards**: Play, like, and compete on user-created levels.
+- **User Profiles & Progress**: Secure PIN/password authentication with saved progress and stats.
+
+## Tech Stack
+
+- **Framework**: [Next.js](https://nextjs.org/) (App Router)
+- **Language**: TypeScript & React
+- **Styling**: Tailwind CSS
+- **State Management**: Zustand
+- **Database**: MongoDB
 
 ## Getting Started
 
-First, run the development server:
+### Prerequisites
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- Node.js 20+ and npm
+- A running MongoDB instance (local or [MongoDB Atlas](https://www.mongodb.com/atlas))
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Local Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Fork and clone the repository**
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+   ```bash
+   git clone https://github.com/fa-salu/logic_rush.git
+   cd logic_rush
+   ```
 
-## Learn More
+2. **Install dependencies**
 
-To learn more about Next.js, take a look at the following resources:
+   ```bash
+   npm install
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+3. **Configure environment variables**
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+   Copy `.env.example` to `.env` and fill in your local values:
 
-## Deploy on Vercel
+   ```bash
+   cp .env.example .env
+   ```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+   Required variables:
+   - `MONGODB_URI`: Your MongoDB connection string
+   - `MONGODB_DB`: Database name (e.g., `logic_rush`)
+   - `LOGIN_KEY`: Session cookie/key name
+   - `ENCRYPTION_KEY`: Secret key used for signing/encryption
+   - `NEXT_PUBLIC_APP_URL`: Base URL (e.g., `http://localhost:3000`)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. **Run the development server**
+
+   ```bash
+   npm run dev
+   ```
+
+   Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+## Available Scripts
+
+- `npm run dev` — Start the development server
+- `npm run build` — Build for production
+- `npm run start` — Start the production server
+- `npm run lint` — Run ESLint
+
+## Contributing
+
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before submitting a pull request.
+
+## Security
+
+If you discover a security vulnerability, please see [SECURITY.md](SECURITY.md) for how to report it responsibly.
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
