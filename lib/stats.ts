@@ -264,12 +264,12 @@ export async function toggleLike(db: Db, userId: string, levelId: string): Promi
     }
 
     // Keep community_levels.likedBy array synced for compatibility
-    await db.collection("community_levels").updateOne(
+    await db.collection<{ likedBy: string[]; likeCount: number }>("community_levels").updateOne(
       { _id: queryId },
       {
         $pull: { likedBy: userId },
         $inc: { likeCount: -1 }
-      } as any
+      }
     );
   } else {
     // Add Like
@@ -296,12 +296,12 @@ export async function toggleLike(db: Db, userId: string, levelId: string): Promi
     }
 
     // Keep community_levels.likedBy array synced for compatibility
-    await db.collection("community_levels").updateOne(
+    await db.collection<{ likedBy: string[]; likeCount: number }>("community_levels").updateOne(
       { _id: queryId },
       {
         $addToSet: { likedBy: userId },
         $inc: { likeCount: 1 }
-      } as any
+      }
     );
   }
 

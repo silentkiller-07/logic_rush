@@ -346,8 +346,10 @@ export default function CodeEditor({
     style.whiteSpace = "pre-wrap";
     style.wordWrap = "break-word";
 
+    const writableStyle = style as unknown as Record<string, string>;
+    const readableComputed = computed as unknown as Record<string, string>;
     properties.forEach((prop) => {
-      style[prop as any] = computed[prop as any];
+      writableStyle[prop] = readableComputed[prop];
     });
 
     div.textContent = val.substring(0, caretPos);

@@ -18,7 +18,7 @@ export async function GET(req: NextRequest) {
     const sort = searchParams.get("sort") || "newest";
 
     // Build query (only show published levels, excluding soft-deleted creators)
-    const query: any = { isPublished: true, creatorIsDeleted: { $ne: true } };
+    const query: Record<string, unknown> = { isPublished: true, creatorIsDeleted: { $ne: true } };
 
     if (search) {
       query.$or = [
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
     }
 
     // Build sort options
-    let sortOption: any = { createdAt: -1 };
+    let sortOption: Record<string, 1 | -1> = { createdAt: -1 };
     if (sort === "mostPlayed") {
       sortOption = { playCount: -1, createdAt: -1 };
     } else if (sort === "mostLiked") {

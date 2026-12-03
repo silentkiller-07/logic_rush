@@ -7,7 +7,7 @@ export async function GET() {
     const { db } = await connectToDatabase();
     const user = await getAuthenticatedUser(db);
     return NextResponse.json({ user });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error in GET /api/auth/me:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

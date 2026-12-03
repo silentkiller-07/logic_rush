@@ -228,50 +228,61 @@ export default function LevelPlayPage({
   useEffect(() => {
     const isOfficial = !isNaN(Number(resolvedParams?.id)) && getLevelById(Number(resolvedParams?.id));
     if (!isOfficial && resolvedParams?.id) {
-      setCommunityLevelLoading(true);
-      fetch(`/api/community-levels/${resolvedParams.id}`)
-        .then((res) => {
-          if (!res.ok) throw new Error("Failed to fetch community level");
-          return res.json();
-        })
-        .then((data) => {
-          const cl = data.level;
-          const mappedLevel: Level = {
-            id: cl.id,
-            category: "community",
-            name: cl.name,
-            description: cl.description,
-            grid: cl.mapData.grid,
-            primaryObjectives: cl.mapData.primaryObjectives || [],
-            secondaryObjectives: cl.mapData.secondaryObjectives || [],
-            rules: cl.mapData.rules || {
-              pushableRocks: true,
-              collectibleKeys: true,
-              lockedDoors: true,
-              enemies: true,
-              traps: true,
-              coins: true,
-              crystals: true,
-              switches: true,
-              chests: true,
+      let cancelled = false;
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setCommunityLevelLoading(true);
+        fetch(`/api/community-levels/${resolvedParams.id}`)
+          .then((res) => {
+            if (!res.ok) throw new Error("Failed to fetch community level");
+            return res.json();
+          })
+          .then((data) => {
+            if (cancelled) return;
+            const cl = data.level;
+            const mappedLevel: Level = {
+              id: cl.id,
+              category: "community",
+              name: cl.name,
+              description: cl.description,
+              grid: cl.mapData.grid,
+              primaryObjectives: cl.mapData.primaryObjectives || [],
+              secondaryObjectives: cl.mapData.secondaryObjectives || [],
+              rules: cl.mapData.rules || {
+                pushableRocks: true,
+                collectibleKeys: true,
+                lockedDoors: true,
+                enemies: true,
+                traps: true,
+                coins: true,
+                crystals: true,
+                switches: true,
+                chests: true,
+              }
+            };
+            setCommunityLevel(mappedLevel);
+            // Increment play count (only once per level ID per mount)
+            if (playIncrementedRef.current !== cl.id) {
+              playIncrementedRef.current = cl.id;
+              fetch(`/api/community-levels/${cl.id}/play`, { method: "POST" }).catch((err) =>
+                console.error("Error incrementing play count:", err)
+              );
             }
-          };
-          setCommunityLevel(mappedLevel);
-          // Increment play count (only once per level ID per mount)
-          if (playIncrementedRef.current !== cl.id) {
-            playIncrementedRef.current = cl.id;
-            fetch(`/api/community-levels/${cl.id}/play`, { method: "POST" }).catch((err) =>
-              console.error("Error incrementing play count:", err)
-            );
-          }
-        })
-        .catch((err) => {
-          console.error("Error loading community level:", err);
-          showToast("Error loading community level", "error");
-        })
-        .finally(() => {
-          setCommunityLevelLoading(false);
-        });
+          })
+          .catch((err) => {
+            if (cancelled) return;
+            console.error("Error loading community level:", err);
+            showToast("Error loading community level", "error");
+          })
+          .finally(() => {
+            if (!cancelled) {
+              setCommunityLevelLoading(false);
+            }
+          });
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [resolvedParams?.id, showToast]);
 
@@ -302,32 +313,39 @@ export default function LevelPlayPage({
   // 2. Set up level state on levelId load/change
   useEffect(() => {
     if (activeLevel) {
-      const start = findLevelStart(activeLevel.grid);
-      setPosition(start);
-      setLiveGrid(activeLevel.grid.map((row) => [...row]));
-      setTabs([
-        {
-          id: "main",
-          name: "main.js",
-          content: activeLevel.category === "community"
-            ? `// Community Level: ${activeLevel.name}\nfunction solveQuest() {\n  // Write your code here to solve this quest!\n  \n}\n\nsolveQuest();\n`
-            : DEFAULT_CODE_TEMPLATES[levelId] || "// Write your code here...\n"
-        }
-      ]);
-      setActiveTabId("main");
-      setIsWin(false);
-      setIsRunning(false);
-      setActiveCheckpoint(null);
+      let cancelled = false;
+      queueMicrotask(() => {
+        if (cancelled) return;
+        const start = findLevelStart(activeLevel.grid);
+        setPosition(start);
+        setLiveGrid(activeLevel.grid.map((row) => [...row]));
+        setTabs([
+          {
+            id: "main",
+            name: "main.js",
+            content: activeLevel.category === "community"
+              ? `// Community Level: ${activeLevel.name}\nfunction solveQuest() {\n  // Write your code here to solve this quest!\n  \n}\n\nsolveQuest();\n`
+              : DEFAULT_CODE_TEMPLATES[levelId] || "// Write your code here...\n"
+          }
+        ]);
+        setActiveTabId("main");
+        setIsWin(false);
+        setIsRunning(false);
+        setActiveCheckpoint(null);
 
-      // Reset stats
-      setHp(100);
-      setCoins(0);
-      setCrystals(0);
-      setKeysCollected(0);
-      setChestsOpened(0);
-      setSwitchesActivated(0);
-      setPushesCount(0);
-      setHammersCount(0);
+        // Reset stats
+        setHp(100);
+        setCoins(0);
+        setCrystals(0);
+        setKeysCollected(0);
+        setChestsOpened(0);
+        setSwitchesActivated(0);
+        setPushesCount(0);
+        setHammersCount(0);
+      });
+      return () => {
+        cancelled = true;
+      };
     }
   }, [levelId, activeLevel]);
 

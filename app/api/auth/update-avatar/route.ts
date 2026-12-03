@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
         avatar,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Error in POST /api/auth/update-avatar:", error);
     return NextResponse.json(
       { error: "Internal server error" },

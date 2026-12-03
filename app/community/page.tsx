@@ -20,7 +20,14 @@ interface CommunityLevel {
   likedBy: string[];
   createdAt: string;
   updatedAt: string;
-  mapData?: any;
+  mapData?: {
+    grid?: number[][];
+    rules?: {
+      theme?: number;
+      [key: string]: unknown;
+    };
+    [key: string]: unknown;
+  };
 }
 
 const THEME_NAMES: Record<number, string> = {
@@ -160,21 +167,27 @@ export default function CommunityPage() {
   // Trigger search/sort fetch
   useEffect(() => {
     if (activeTab === "browse") {
-      fetchPublicLevels();
+      queueMicrotask(() => {
+        fetchPublicLevels();
+      });
     }
   }, [searchQuery, sortBy, activeTab]);
 
   // Trigger workshop fetch
   useEffect(() => {
     if (activeTab === "workshop" && user) {
-      fetchMyLevels();
+      queueMicrotask(() => {
+        fetchMyLevels();
+      });
     }
   }, [activeTab, user]);
 
   // Trigger leaderboard fetch
   useEffect(() => {
     if (activeTab === "leaderboard") {
-      fetchLeaderboards();
+      queueMicrotask(() => {
+        fetchLeaderboards();
+      });
     }
   }, [activeTab]);
 
@@ -622,7 +635,7 @@ export default function CommunityPage() {
                       </h3>
                       <select
                         value={creatorSortCategory}
-                        onChange={(e) => setCreatorSortCategory(e.target.value as any)}
+                        onChange={(e) => setCreatorSortCategory(e.target.value as "likes" | "plays" | "completions")}
                         className="px-2 py-1 bg-slate-950 border border-black outline-none font-sans text-[10px] focus:border-yellow-400 cursor-pointer text-slate-350"
                       >
                         <option value="likes">Rank by Likes ❤️</option>
@@ -706,7 +719,7 @@ export default function CommunityPage() {
                       </h3>
                       <select
                         value={levelSortCategory}
-                        onChange={(e) => setLevelSortCategory(e.target.value as any)}
+                        onChange={(e) => setLevelSortCategory(e.target.value as "plays" | "likes" | "completions")}
                         className="px-2 py-1 bg-slate-950 border border-black outline-none font-sans text-[10px] focus:border-yellow-400 cursor-pointer text-slate-350"
                       >
                         <option value="plays">Most Played 👣</option>

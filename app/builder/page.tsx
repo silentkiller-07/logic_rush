@@ -233,37 +233,52 @@ function LevelBuilderContent() {
 
   // Load level if in edit mode
   useEffect(() => {
+    let cancelled = false;
     if (editId && user) {
-      setIsLoadingDraft(true);
-      fetch(`/api/community-levels/${editId}`)
-        .then((res) => {
-          if (!res.ok) throw new Error("Draft not found or access denied");
-          return res.json();
-        })
-        .then((data) => {
-          const cl = data.level;
-          setLevelName(cl.name);
-          setLevelDesc(cl.description);
-          setIsPublished(cl.isPublished);
-          setSelectedTheme(cl.mapData.rules?.theme || 1);
+      queueMicrotask(() => {
+        if (cancelled) return;
+        setIsLoadingDraft(true);
+        fetch(`/api/community-levels/${editId}`)
+          .then((res) => {
+            if (!res.ok) throw new Error("Draft not found or access denied");
+            return res.json();
+          })
+          .then((data) => {
+            if (cancelled) return;
+            const cl = data.level;
+            setLevelName(cl.name);
+            setLevelDesc(cl.description);
+            setIsPublished(cl.isPublished);
+            setSelectedTheme(cl.mapData.rules?.theme || 1);
 
-          const loadedGrid = cl.mapData.grid;
-          setGrid(loadedGrid);
-          setGridHeight(loadedGrid.length);
-          setGridWidth(loadedGrid[0]?.length || 10);
-        })
-        .catch((err) => {
-          console.error(err);
-          showToast("Failed to load level draft", "error");
-          router.push("/community");
-        })
-        .finally(() => {
-          setIsLoadingDraft(false);
-        });
+            const loadedGrid = cl.mapData.grid;
+            setGrid(loadedGrid);
+            setGridHeight(loadedGrid.length);
+            setGridWidth(loadedGrid[0]?.length || 10);
+          })
+          .catch((err) => {
+            if (cancelled) return;
+            console.error(err);
+            showToast("Failed to load level draft", "error");
+            router.push("/community");
+          })
+          .finally(() => {
+            if (!cancelled) {
+              setIsLoadingDraft(false);
+            }
+          });
+      });
     } else {
       // Initialize fresh grid
-      resetGrid(gridWidth, gridHeight);
+      queueMicrotask(() => {
+        if (!cancelled) {
+          resetGrid(gridWidth, gridHeight);
+        }
+      });
     }
+    return () => {
+      cancelled = true;
+    };
   }, [editId, user]);
 
   // Handle grid size changes

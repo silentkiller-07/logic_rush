@@ -9,7 +9,9 @@ class SoundManager {
     if (typeof window === "undefined") return;
     if (!this.ctx) {
       // Create audio context on first user interaction or trigger
-      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      const AudioContextClass =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
       if (AudioContextClass) {
         this.ctx = new AudioContextClass();
       }

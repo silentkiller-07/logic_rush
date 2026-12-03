@@ -1004,8 +1004,8 @@ export default function executeCode(
       reachedGoal = true;
       try {
         validatePrimaryObjectives();
-      } catch (err: any) {
-        executionError = err.message;
+      } catch (err: unknown) {
+        executionError = getErrorMessage(err);
         reachedGoal = false;
       }
     }

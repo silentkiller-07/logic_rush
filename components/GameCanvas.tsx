@@ -126,6 +126,34 @@ export default function GameCanvas({
     }
   }, [shakeTrigger]);
 
+  // Helper to spawn a bunch of particles
+  const spawnParticles = (
+    x: number,
+    y: number,
+    color: string,
+    count: number,
+    type: "spark" | "bubble" | "leaf" | "star",
+  ) => {
+    const list = particlesRef.current;
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 0.05 + Math.random() * 0.08;
+      list.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - (type === "bubble" ? 0.02 : 0),
+        color,
+        size: 2 + Math.random() * 4,
+        alpha: 1.0,
+        life: 0,
+        maxLife: 20 + Math.floor(Math.random() * 15),
+        gravity: type === "leaf" ? 0.002 : 0.001,
+        type,
+      });
+    }
+  };
+
   // Scan grid for changes to spawn particles
   useEffect(() => {
     if (!grid) return;
@@ -169,247 +197,6 @@ export default function GameCanvas({
     // Update snapshot
     prevGridRef.current = grid.map((row) => [...row]);
   }, [grid]);
-
-  // Helper to spawn a bunch of particles
-  const spawnParticles = (
-    x: number,
-    y: number,
-    color: string,
-    count: number,
-    type: "spark" | "bubble" | "leaf" | "star",
-  ) => {
-    const list = particlesRef.current;
-    for (let i = 0; i < count; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 0.05 + Math.random() * 0.08;
-      list.push({
-        x,
-        y,
-        vx: Math.cos(angle) * speed,
-        vy: Math.sin(angle) * speed - (type === "bubble" ? 0.02 : 0),
-        color,
-        size: 2 + Math.random() * 4,
-        alpha: 1.0,
-        life: 0,
-        maxLife: 20 + Math.floor(Math.random() * 15),
-        gravity: type === "leaf" ? 0.002 : 0.001,
-        type,
-      });
-    }
-  };
-
-  // Main animation / rendering loop
-  useEffect(() => {
-    let animationFrameId: number;
-
-    const canvas = canvasRef.current;
-    if (!canvas || !grid) return;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-
-    const render = () => {
-      // 1. UPDATE ANIMATED POSITIONS
-      // Update target player coordinates
-      const targetPX = position.x;
-      const targetPY = position.y;
-
-      // Track facing direction based on destination change
-      if (targetPX > prevPosRef.current.x) {
-        facingRef.current = "right";
-      } else if (targetPX < prevPosRef.current.x) {
-        facingRef.current = "left";
-      } else if (targetPY > prevPosRef.current.y) {
-        facingRef.current = "down";
-      } else if (targetPY < prevPosRef.current.y) {
-        facingRef.current = "up";
-      }
-      prevPosRef.current = position;
-
-      playerXRef.current += (targetPX - playerXRef.current) * 0.16;
-      playerYRef.current += (targetPY - playerYRef.current) * 0.16;
-
-      isMovingRef.current =
-        Math.abs(playerXRef.current - targetPX) > 0.01 ||
-        Math.abs(playerYRef.current - targetPY) > 0.01;
-
-      // Smooth camera follow system centered on player
-      const idealCameraX = playerXRef.current - viewportWidth / 2 + 0.5;
-      const idealCameraY = playerYRef.current - viewportHeight / 2 + 0.5;
-
-      // Clamp camera targets to grid bounds
-      const targetCamX = viewportWidth >= gridWidth
-        ? (gridWidth - viewportWidth) / 2
-        : Math.max(0, Math.min(idealCameraX, gridWidth - viewportWidth));
-      const targetCamY = viewportHeight >= gridHeight
-        ? (gridHeight - viewportHeight) / 2
-        : Math.max(0, Math.min(idealCameraY, gridHeight - viewportHeight));
-
-      // Ease camera position
-      cameraXRef.current += (targetCamX - cameraXRef.current) * 0.1;
-      cameraYRef.current += (targetCamY - cameraYRef.current) * 0.1;
-
-      const camX = cameraXRef.current;
-      const camY = cameraYRef.current;
-
-      // 2. UPDATE PARTICLES
-      particlesRef.current = particlesRef.current.filter((p) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.gravity) {
-          p.vy += p.gravity;
-        }
-        p.life += 1;
-        p.alpha = 1.0 - p.life / p.maxLife;
-        return p.life < p.maxLife;
-      });
-
-      // 3. DRAW SCENE
-      ctx.save();
-
-      // Clear viewport area
-      ctx.clearRect(0, 0, size.width, size.height);
-
-      // Apply screen shake if active
-      if (shakeDurationRef.current > 0) {
-        const shakeX = (Math.random() - 0.5) * shakeAmountRef.current;
-        const shakeY = (Math.random() - 0.5) * shakeAmountRef.current;
-        ctx.translate(shakeX, shakeY);
-        shakeDurationRef.current -= 1;
-      }
-
-      // Determine theme style based on levelId or themeOverride
-      // Theme 1: Cave/Ruin, Theme 2: Coral Temple, Theme 3: Forgotten Mines, Theme 4: Gatekeeper's Vault, Theme 5: Grand Escape/Forest
-      let theme = themeOverride ?? 1;
-      if (!themeOverride) {
-        if (levelId === 2) theme = 2;
-        else if (levelId === 3) theme = 3;
-        else if (levelId === 4) theme = 4;
-        else if (levelId === 5) theme = 5;
-      }
-
-      const startCol = Math.max(0, Math.floor(camX));
-      const endCol = Math.min(gridWidth, Math.ceil(camX + viewportWidth));
-      const startRow = Math.max(0, Math.floor(camY));
-      const endRow = Math.min(gridHeight, Math.ceil(camY + viewportHeight));
-
-      // Iterate and render visible tiles
-      for (let y = startRow; y < endRow; y++) {
-        for (let x = startCol; x < endCol; x++) {
-          const tile = grid[y]?.[x] ?? 0;
-          const px = (x - camX) * TILE_SIZE;
-          const py = (y - camY) * TILE_SIZE;
-
-          // Draw theme-specific floor
-          drawFloor(ctx, px, py, x, y, theme);
-
-          // Draw tile objects
-          if (tile === 1) {
-            drawWall(ctx, px, py, x, y, theme);
-          } else if (tile === 2) {
-            // Starting spot platform
-            ctx.fillStyle = "rgba(59, 130, 246, 0.18)";
-            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
-            ctx.strokeStyle = "rgba(59, 130, 246, 0.4)";
-            ctx.lineWidth = 2;
-            ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
-          } else if (tile === 3) {
-            // Portal Goal
-            drawPortal(ctx, px, py);
-          } else if (tile === 4) {
-            // Boulder / Pushable Rock
-            drawRock(ctx, px, py, theme);
-          } else if (tile === 7) {
-            // Golden Key
-            drawKey(ctx, px, py);
-          } else if (tile === 8) {
-            // Locked Door
-            drawDoor(ctx, px, py);
-          } else if (tile === 9) {
-            // Sentinel Robot enemy core
-            drawSentinel(ctx, px, py);
-          } else if (tile === 5) {
-            // Active Trap
-            drawTrap(ctx, px, py, true);
-          } else if (tile === 6) {
-            // Disarmed Trap
-            drawTrap(ctx, px, py, false);
-          } else if (tile === 10) {
-            // Coin
-            drawCoin(ctx, px, py);
-          } else if (tile === 11) {
-            // Chest
-            drawChest(ctx, px, py);
-          } else if (tile === 12) {
-            // Inactive switch (red)
-            drawSwitch(ctx, px, py, false);
-          } else if (tile === 19) {
-            // Active switch (green)
-            drawSwitch(ctx, px, py, true);
-          } else if (tile === 13) {
-            // Energy Gate
-            drawGate(ctx, px, py);
-          } else if (tile === 14) {
-            // Crystal
-            drawCrystal(ctx, px, py);
-          } else if (tile === 15) {
-            // Checkpoint Inactive
-            drawCheckpoint(ctx, px, py, false);
-          } else if (tile === 20) {
-            // Checkpoint Active
-            drawCheckpoint(ctx, px, py, true);
-          } else if (tile === 16) {
-            // Hammer tool
-            drawHammer(ctx, px, py);
-          }
-        }
-      }
-
-      // Draw active particles
-      particlesRef.current.forEach((p) => {
-        ctx.save();
-        ctx.globalAlpha = p.alpha;
-        ctx.fillStyle = p.color;
-        const px = (p.x - camX) * TILE_SIZE;
-        const py = (p.y - camY) * TILE_SIZE;
-
-        if (p.type === "star") {
-          // Draw diamond star particle
-          ctx.beginPath();
-          ctx.moveTo(px, py - p.size);
-          ctx.lineTo(px + p.size / 2, py);
-          ctx.lineTo(px, py + p.size);
-          ctx.lineTo(px - p.size / 2, py);
-          ctx.closePath();
-          ctx.fill();
-        } else if (p.type === "bubble") {
-          ctx.beginPath();
-          ctx.arc(px, py, p.size, 0, Math.PI * 2);
-          ctx.strokeStyle = p.color;
-          ctx.lineWidth = 1;
-          ctx.stroke();
-        } else {
-          ctx.fillRect(px - p.size / 2, py - p.size / 2, p.size, p.size);
-        }
-        ctx.restore();
-      });
-
-      // Draw Hero at interpolated position
-      const heroPX = (playerXRef.current - camX) * TILE_SIZE;
-      const heroPY = (playerYRef.current - camY) * TILE_SIZE;
-      drawHero(ctx, heroPX, heroPY, facingRef.current, isMovingRef.current);
-
-      ctx.restore();
-      animationFrameId = requestAnimationFrame(render);
-    };
-
-    render();
-
-    return () => {
-      cancelAnimationFrame(animationFrameId);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [position, grid, gridHeight, gridWidth, levelId, size, viewportWidth, viewportHeight]);
 
   // Helper Drawing Functions
   const drawFloor = (
@@ -1425,6 +1212,219 @@ export default function GameCanvas({
 
     ctx.restore();
   };
+
+  // Main animation / rendering loop
+  useEffect(() => {
+    let animationFrameId: number;
+
+    const canvas = canvasRef.current;
+    if (!canvas || !grid) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const render = () => {
+      // 1. UPDATE ANIMATED POSITIONS
+      // Update target player coordinates
+      const targetPX = position.x;
+      const targetPY = position.y;
+
+      // Track facing direction based on destination change
+      if (targetPX > prevPosRef.current.x) {
+        facingRef.current = "right";
+      } else if (targetPX < prevPosRef.current.x) {
+        facingRef.current = "left";
+      } else if (targetPY > prevPosRef.current.y) {
+        facingRef.current = "down";
+      } else if (targetPY < prevPosRef.current.y) {
+        facingRef.current = "up";
+      }
+      prevPosRef.current = position;
+
+      playerXRef.current += (targetPX - playerXRef.current) * 0.16;
+      playerYRef.current += (targetPY - playerYRef.current) * 0.16;
+
+      isMovingRef.current =
+        Math.abs(playerXRef.current - targetPX) > 0.01 ||
+        Math.abs(playerYRef.current - targetPY) > 0.01;
+
+      // Smooth camera follow system centered on player
+      const idealCameraX = playerXRef.current - viewportWidth / 2 + 0.5;
+      const idealCameraY = playerYRef.current - viewportHeight / 2 + 0.5;
+
+      // Clamp camera targets to grid bounds
+      const targetCamX = viewportWidth >= gridWidth
+        ? (gridWidth - viewportWidth) / 2
+        : Math.max(0, Math.min(idealCameraX, gridWidth - viewportWidth));
+      const targetCamY = viewportHeight >= gridHeight
+        ? (gridHeight - viewportHeight) / 2
+        : Math.max(0, Math.min(idealCameraY, gridHeight - viewportHeight));
+
+      // Ease camera position
+      cameraXRef.current += (targetCamX - cameraXRef.current) * 0.1;
+      cameraYRef.current += (targetCamY - cameraYRef.current) * 0.1;
+
+      const camX = cameraXRef.current;
+      const camY = cameraYRef.current;
+
+      // 2. UPDATE PARTICLES
+      particlesRef.current = particlesRef.current.filter((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.gravity) {
+          p.vy += p.gravity;
+        }
+        p.life += 1;
+        p.alpha = 1.0 - p.life / p.maxLife;
+        return p.life < p.maxLife;
+      });
+
+      // 3. DRAW SCENE
+      ctx.save();
+
+      // Clear viewport area
+      ctx.clearRect(0, 0, size.width, size.height);
+
+      // Apply screen shake if active
+      if (shakeDurationRef.current > 0) {
+        const shakeX = (Math.random() - 0.5) * shakeAmountRef.current;
+        const shakeY = (Math.random() - 0.5) * shakeAmountRef.current;
+        ctx.translate(shakeX, shakeY);
+        shakeDurationRef.current -= 1;
+      }
+
+      // Determine theme style based on levelId or themeOverride
+      // Theme 1: Cave/Ruin, Theme 2: Coral Temple, Theme 3: Forgotten Mines, Theme 4: Gatekeeper's Vault, Theme 5: Grand Escape/Forest
+      let theme = themeOverride ?? 1;
+      if (!themeOverride) {
+        if (levelId === 2) theme = 2;
+        else if (levelId === 3) theme = 3;
+        else if (levelId === 4) theme = 4;
+        else if (levelId === 5) theme = 5;
+      }
+
+      const startCol = Math.max(0, Math.floor(camX));
+      const endCol = Math.min(gridWidth, Math.ceil(camX + viewportWidth));
+      const startRow = Math.max(0, Math.floor(camY));
+      const endRow = Math.min(gridHeight, Math.ceil(camY + viewportHeight));
+
+      // Iterate and render visible tiles
+      for (let y = startRow; y < endRow; y++) {
+        for (let x = startCol; x < endCol; x++) {
+          const tile = grid[y]?.[x] ?? 0;
+          const px = (x - camX) * TILE_SIZE;
+          const py = (y - camY) * TILE_SIZE;
+
+          // Draw theme-specific floor
+          drawFloor(ctx, px, py, x, y, theme);
+
+          // Draw tile objects
+          if (tile === 1) {
+            drawWall(ctx, px, py, x, y, theme);
+          } else if (tile === 2) {
+            // Starting spot platform
+            ctx.fillStyle = "rgba(59, 130, 246, 0.18)";
+            ctx.fillRect(px, py, TILE_SIZE, TILE_SIZE);
+            ctx.strokeStyle = "rgba(59, 130, 246, 0.4)";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 4, py + 4, TILE_SIZE - 8, TILE_SIZE - 8);
+          } else if (tile === 3) {
+            // Portal Goal
+            drawPortal(ctx, px, py);
+          } else if (tile === 4) {
+            // Boulder / Pushable Rock
+            drawRock(ctx, px, py, theme);
+          } else if (tile === 7) {
+            // Golden Key
+            drawKey(ctx, px, py);
+          } else if (tile === 8) {
+            // Locked Door
+            drawDoor(ctx, px, py);
+          } else if (tile === 9) {
+            // Sentinel Robot enemy core
+            drawSentinel(ctx, px, py);
+          } else if (tile === 5) {
+            // Active Trap
+            drawTrap(ctx, px, py, true);
+          } else if (tile === 6) {
+            // Disarmed Trap
+            drawTrap(ctx, px, py, false);
+          } else if (tile === 10) {
+            // Coin
+            drawCoin(ctx, px, py);
+          } else if (tile === 11) {
+            // Chest
+            drawChest(ctx, px, py);
+          } else if (tile === 12) {
+            // Inactive switch (red)
+            drawSwitch(ctx, px, py, false);
+          } else if (tile === 19) {
+            // Active switch (green)
+            drawSwitch(ctx, px, py, true);
+          } else if (tile === 13) {
+            // Energy Gate
+            drawGate(ctx, px, py);
+          } else if (tile === 14) {
+            // Crystal
+            drawCrystal(ctx, px, py);
+          } else if (tile === 15) {
+            // Checkpoint Inactive
+            drawCheckpoint(ctx, px, py, false);
+          } else if (tile === 20) {
+            // Checkpoint Active
+            drawCheckpoint(ctx, px, py, true);
+          } else if (tile === 16) {
+            // Hammer tool
+            drawHammer(ctx, px, py);
+          }
+        }
+      }
+
+      // Draw active particles
+      particlesRef.current.forEach((p) => {
+        ctx.save();
+        ctx.globalAlpha = p.alpha;
+        ctx.fillStyle = p.color;
+        const px = (p.x - camX) * TILE_SIZE;
+        const py = (p.y - camY) * TILE_SIZE;
+
+        if (p.type === "star") {
+          // Draw diamond star particle
+          ctx.beginPath();
+          ctx.moveTo(px, py - p.size);
+          ctx.lineTo(px + p.size / 2, py);
+          ctx.lineTo(px, py + p.size);
+          ctx.lineTo(px - p.size / 2, py);
+          ctx.closePath();
+          ctx.fill();
+        } else if (p.type === "bubble") {
+          ctx.beginPath();
+          ctx.arc(px, py, p.size, 0, Math.PI * 2);
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else {
+          ctx.fillRect(px - p.size / 2, py - p.size / 2, p.size, p.size);
+        }
+        ctx.restore();
+      });
+
+      // Draw Hero at interpolated position
+      const heroPX = (playerXRef.current - camX) * TILE_SIZE;
+      const heroPY = (playerYRef.current - camY) * TILE_SIZE;
+      drawHero(ctx, heroPX, heroPY, facingRef.current, isMovingRef.current);
+
+      ctx.restore();
+      animationFrameId = requestAnimationFrame(render);
+    };
+
+    render();
+
+    return () => {
+      cancelAnimationFrame(animationFrameId);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [position, grid, gridHeight, gridWidth, levelId, size, viewportWidth, viewportHeight]);
 
   return (
     <div

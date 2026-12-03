@@ -88,7 +88,7 @@ export async function PUT(
     
     const { name, description, mapData, isPublished } = await req.json();
     
-    const updatePayload: any = {
+    const updatePayload: Record<string, unknown> = {
       updatedAt: new Date()
     };
     
