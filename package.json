@@ -6,12 +6,12 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/fa-salu/logic_rush.git"
+    "url": "https://github.com/silentkiller/logic_rush.git"
   },
   "bugs": {
-    "url": "https://github.com/fa-salu/logic_rush/issues"
+    "url": "https://github.com/silentkiller/logic_rush/issues"
   },
-  "homepage": "https://github.com/fa-salu/logic_rush#readme",
+  "homepage": "https://github.com/silentkiller/logic_rush#readme",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

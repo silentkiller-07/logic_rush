@@ -21,7 +21,7 @@ Thank you for your interest in contributing to **Logic Rush**!
 
 ## Reporting Bugs or Suggesting Features
 
-- Check existing [Issues](https://github.com/fa-salu/logic_rush/issues) first to avoid duplicates.
+- Check existing [Issues](https://github.com/silentkiller/logic_rush/issues) first to avoid duplicates.
 - Use the provided **Bug Report** or **Feature Request** issue templates.
 - Include clear steps to reproduce, expected behavior, and screenshots if applicable.
 

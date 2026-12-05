@@ -7,9 +7,10 @@ If you discover a security vulnerability in **Logic Rush** (such as authenticati
 Instead, please report it privately using one of the following methods:
 
 1. **GitHub Private Vulnerability Reporting**: Go to the **Security** tab of this repository and click **"Report a vulnerability"**.
-2. **Direct Contact**: Contact the repository maintainer (`@fa-salu`) via GitHub.
+2. **Direct Contact**: Contact the repository maintainer (`@silentkiller`) via GitHub.
 
 Please include:
+
 - A clear description of the vulnerability and potential impact
 - Steps to reproduce or a proof of concept
 - Any suggested fix, if you have one
