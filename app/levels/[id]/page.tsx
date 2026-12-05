@@ -187,7 +187,7 @@ export default function LevelPlayPage({
   const [chestsOpened, setChestsOpened] = useState<number>(0);
   const [switchesActivated, setSwitchesActivated] = useState<number>(0);
   const [pushesCount, setPushesCount] = useState<number>(0);
-  const [hammersCount, setHammersCount] = useState<number>(0);
+  const [, setHammersCount] = useState<number>(0);
 
   // Modal Stats
   const [stars, setStars] = useState<number>(1);

@@ -52,7 +52,7 @@ export async function getOrCreateLevelStats(db: Db, levelId: string): Promise<Le
 
   try {
     await db.collection("community_level_stats").insertOne(newStats);
-  } catch (err) {
+  } catch {
     // Suppress duplicate key error in case of concurrent requests
   }
   return newStats;
@@ -83,7 +83,7 @@ export async function getOrCreateCreatorStats(db: Db, userId: string, creatorNam
 
   try {
     await db.collection("creator_stats").insertOne(newStats);
-  } catch (err) {
+  } catch {
     // Suppress duplicate key error
   }
   return newStats;
@@ -275,7 +275,7 @@ export async function toggleLike(db: Db, userId: string, levelId: string): Promi
     // Add Like
     try {
       await db.collection("community_level_likes").insertOne({ userId, levelId });
-    } catch (err) {
+    } catch {
       // Duplicate like safety
       return true;
     }

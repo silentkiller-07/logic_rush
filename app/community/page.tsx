@@ -1,7 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
-import { useRouter } from "next/navigation";
+import React, { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/components/AuthContext";
 import { useToast } from "@/components/Toast";
 import Navbar from "@/components/Navbar";
@@ -47,8 +46,7 @@ const THEME_COLORS: Record<number, string> = {
 };
 
 export default function CommunityPage() {
-  const { user, loading: authLoading } = useAuth();
-  const router = useRouter();
+  const { user } = useAuth();
   const { showToast } = useToast();
 
   // Navigation tabs: 'browse', 'workshop', or 'leaderboard'
@@ -111,7 +109,7 @@ export default function CommunityPage() {
   const [levelSortCategory, setLevelSortCategory] = useState<"plays" | "likes" | "completions">("plays");
 
   // Fetch public community levels
-  const fetchPublicLevels = async () => {
+  const fetchPublicLevels = useCallback(async () => {
     setPublicLoading(true);
     try {
       const params = new URLSearchParams();
@@ -128,10 +126,10 @@ export default function CommunityPage() {
     } finally {
       setPublicLoading(false);
     }
-  };
+  }, [searchQuery, sortBy, showToast]);
 
   // Fetch current user's levels (drafts & published)
-  const fetchMyLevels = async () => {
+  const fetchMyLevels = useCallback(async () => {
     if (!user) return;
     setWorkshopLoading(true);
     try {
@@ -146,10 +144,10 @@ export default function CommunityPage() {
     } finally {
       setWorkshopLoading(false);
     }
-  };
+  }, [user, showToast]);
 
   // Fetch leaderboard statistics
-  const fetchLeaderboards = async () => {
+  const fetchLeaderboards = useCallback(async () => {
     setLeaderboardLoading(true);
     try {
       const res = await fetch("/api/community-leaderboards");
@@ -162,7 +160,7 @@ export default function CommunityPage() {
     } finally {
       setLeaderboardLoading(false);
     }
-  };
+  }, [showToast]);
 
   // Trigger search/sort fetch
   useEffect(() => {
@@ -171,7 +169,7 @@ export default function CommunityPage() {
         fetchPublicLevels();
       });
     }
-  }, [searchQuery, sortBy, activeTab]);
+  }, [activeTab, fetchPublicLevels]);
 
   // Trigger workshop fetch
   useEffect(() => {
@@ -180,7 +178,7 @@ export default function CommunityPage() {
         fetchMyLevels();
       });
     }
-  }, [activeTab, user]);
+  }, [activeTab, user, fetchMyLevels]);
 
   // Trigger leaderboard fetch
   useEffect(() => {
@@ -189,7 +187,7 @@ export default function CommunityPage() {
         fetchLeaderboards();
       });
     }
-  }, [activeTab]);
+  }, [activeTab, fetchLeaderboards]);
 
   // Handle like toggle
   const handleLikeToggle = async (levelId: string) => {

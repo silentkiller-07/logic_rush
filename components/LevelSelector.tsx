@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import Image from "next/image";
 import { ALL_LEVELS } from "@/config/levels";
 import { useAuth } from "./AuthContext";
 
@@ -119,9 +120,11 @@ export default function LevelSelector({
                   {/* Sample Level Placeholder Image */}
                   <div className="w-full h-24 bg-slate-950 border-2 border-black relative overflow-hidden mb-3.5 flex items-center justify-center">
                     <div className="absolute inset-0 pixel-grid-bg opacity-15" />
-                    <img
+                    <Image
                       src="/buddy.png"
                       alt="Quest Preview"
+                      width={168}
+                      height={190}
                       className={`h-11 w-auto object-contain image-rendering-pixelated transition-transform duration-300 group-hover:scale-110 ${
                         !isUnlocked ? "brightness-[0.25] contrast-150" : ""
                       }`}
