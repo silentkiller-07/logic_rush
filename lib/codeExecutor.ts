@@ -126,7 +126,6 @@ export default function executeCode(
   const isDoorAhead = (dir?: string) => getTileAhead(dir) === 8;
   const isRockAhead = (dir?: string) => getTileAhead(dir) === 4;
   const isSentinelAhead = (dir?: string) => getTileAhead(dir) === 9;
-  const isEnemyAhead = (dir?: string) => getTileAhead(dir) === 9;
   const isTrapAhead = (dir?: string) => getTileAhead(dir) === 5;
   const isCoinAhead = (dir?: string) => getTileAhead(dir) === 10;
   const isChestAhead = (dir?: string) => getTileAhead(dir) === 11;

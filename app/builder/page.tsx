@@ -268,25 +268,18 @@ function LevelBuilderContent() {
             }
           });
       });
-    } else {
-      // Initialize fresh grid
-      queueMicrotask(() => {
-        if (!cancelled) {
-          resetGrid(gridWidth, gridHeight);
-        }
-      });
     }
     return () => {
       cancelled = true;
     };
-  }, [editId, user]);
+  }, [editId, user, router, showToast]);
 
   // Handle grid size changes
   useEffect(() => {
     if (!editId) {
       resetGrid(gridWidth, gridHeight);
     }
-  }, [gridWidth, gridHeight]);
+  }, [gridWidth, gridHeight, editId]);
 
   function resetGrid(w: number, h: number) {
     const newGrid: number[][] = [];

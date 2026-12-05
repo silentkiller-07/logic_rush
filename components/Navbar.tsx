@@ -4,12 +4,10 @@ import React, { useState } from "react";
 import { useAuth } from "./AuthContext";
 import { AvatarImage } from "@/lib/avatars";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 export default function Navbar() {
   const { user, logout } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
-  const router = useRouter();
 
   const handleLogout = async () => {
     await logout();
