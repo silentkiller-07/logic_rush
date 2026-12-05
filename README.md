@@ -1,5 +1,8 @@
 # Logic Rush
 
+<img width="1855" height="1021" alt="logicrush" src="https://github.com/user-attachments/assets/cc6f4e7e-263a-4e35-9627-26881d40a63c" />
+
+
 **Logic Rush** is an immersive pixel-art retro grid coding puzzle adventure built with Next.js, TypeScript, Tailwind CSS, Zustand, and MongoDB. Solve logic challenges by writing code, build custom levels, and compete on community leaderboards.
 
 ## Features
